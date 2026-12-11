@@ -38,7 +38,7 @@ jobs:
         run: flutter test
 
   build-android:
-    name: Build release APK
+    name: Build release APKs (split per ABI)
     needs: analyze-and-test
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
@@ -61,25 +61,66 @@ jobs:
       - name: Generate platform scaffolding
         run: flutter create . --platforms android --org dev.rvmxl
 
-      # Scaffold по умолчанию не знает о правах и deep link Sicnorp —
-      # докидываем их скриптом (permissions, intent-filter, подпись приложения).
+      # Scaffold по умолчанию не знает о правах, deep link и подписи Sicnorp —
+      # докидываем их скриптом (permissions, intent-filter, signing config).
       - name: Apply Sicnorp manifest settings
         run: python3 tool/ci_prepare_android.py
+
+      # Стабильный ключ подписи из секретов: обновления встают поверх
+      # предыдущих версий. Без секретов APK подписывается debug-ключом.
+      - name: Restore signing keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/sicnorp-release.jks
+            {
+              echo "storeFile=sicnorp-release.jks"
+              echo "storePassword=$ANDROID_STORE_PASSWORD"
+              echo "keyAlias=$ANDROID_KEY_ALIAS"
+              echo "keyPassword=$ANDROID_KEY_PASSWORD"
+            } > android/key.properties
+            echo "Keystore restored: APKs are signed with the stable release key."
+          else
+            echo "ANDROID_KEYSTORE_BASE64 is not set - APKs get an ephemeral debug signature."
+          fi
+
+      # Если в секретах задан SUPABASE_URL и SUPABASE_ANON_KEY — зашиваем их
+      # в сборку; иначе конфигурация вводится на экране настройки приложения.
+      - name: Resolve Supabase build-time config
+        id: config
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          DEFINES=""
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_ANON_KEY" ]; then
+            DEFINES="--dart-define=SUPABASE_URL=$SUPABASE_URL --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY"
+            echo "Baking Supabase config from repository secrets."
+          else
+            echo "No Supabase secrets - the app shows its in-app setup screen."
+          fi
+          echo "defines=$DEFINES" >> "$GITHUB_OUTPUT"
 
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build APK
-        run: flutter build apk --release
+      # Отдельный APK под каждый ABI: втрое-вчетверо меньше универсального.
+      - name: Build APKs (split per ABI)
+        run: flutter build apk --release --split-per-abi ${{ steps.config.outputs.defines }}
 
-      - name: Upload APK artifact
+      - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
           name: sicnorp-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: build/app/outputs/flutter-apk/*-release.apk
+          if-no-files-found: error
 
-      - name: Attach APK to release
+      - name: Attach APKs to release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: build/app/outputs/flutter-apk/app-release.apk
+          files: build/app/outputs/flutter-apk/*-release.apk

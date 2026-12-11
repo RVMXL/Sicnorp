@@ -25,3 +25,15 @@ windows/
 # Misc
 *.log
 .DS_Store
+
+# Sandbox / python
+__pycache__/
+*.pyc
+
+# Environment and signing keys (never commit)
+.env
+.env.*
+key.properties
+*.jks
+*.keystore
+*.pem

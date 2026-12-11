@@ -5,11 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 
-import 'core/app_config.dart';
+import 'core/backend_config.dart';
 import 'core/deep_link.dart';
 import 'core/theme.dart';
 import 'features/auth/bloc/auth_bloc.dart';
 import 'features/auth/ui/login_screen.dart';
+import 'features/auth/ui/setup_screen.dart';
 import 'features/call/bloc/call_bloc.dart';
 import 'features/call/ui/call_screens.dart';
 import 'features/friends/bloc/friends_bloc.dart';
@@ -19,19 +20,41 @@ import 'domain/entities/profile.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final config = await BackendConfig.load();
+  await _initSupabase(config);
+  await configureDependencies();
+  runApp(SicnorpApp(key: ValueKey('root-${config.url}'), config: config));
+}
+
+Future<void> _initSupabase(BackendConfig config) async {
   await Supabase.initialize(
-    url: AppConfig.supabaseUrl,
+    url: config.url,
     // anonKey поддерживается всеми версиями supabase_flutter 2.x;
     // переезд на publishableKey — в v0.2.
     // ignore: deprecated_member_use
-    anonKey: AppConfig.supabaseAnonKey,
+    anonKey: config.anonKey,
   );
+}
+
+/// Перезапуск приложения после экрана настройки Supabase: закрываем
+/// старый клиент, открываем новый, пересобираем зависимости и дерево
+/// виджетов (новый ValueKey в runApp).
+Future<void> restartWithConfig(BackendConfig config) async {
+  try {
+    await Supabase.instance.dispose();
+  } catch (_) {
+    // Первый запуск ещё неинициализированного клиента — не критично.
+  }
+  await _initSupabase(config);
+  getIt.reset();
   await configureDependencies();
-  runApp(const SicnorpApp());
+  runApp(SicnorpApp(key: ValueKey('root-${config.url}'), config: config));
 }
 
 class SicnorpApp extends StatelessWidget {
-  const SicnorpApp({super.key});
+  const SicnorpApp({super.key, required this.config});
+
+  final BackendConfig config;
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +64,9 @@ class SicnorpApp extends StatelessWidget {
         title: 'Sicnorp',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.dark(),
-        home: const AuthGate(),
+        home: config.needsSetup
+            ? SetupScreen(onConfigured: restartWithConfig)
+            : const AuthGate(),
       ),
     );
   }

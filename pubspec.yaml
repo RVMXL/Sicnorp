@@ -1,7 +1,7 @@
 name: sicnorp
 description: Sicnorp — concept humor VoIP app with the Syklonit button (Flutter + WebRTC + Supabase).
 publish_to: 'none'
-version: 0.1.0
+version: 0.2.0
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -33,6 +33,9 @@ dependencies:
 
   # Phone hash for the friends system (scenario: add by phone)
   crypto: ^3.0.3
+
+  # Runtime Supabase config storage (in-app setup screen)
+  shared_preferences: ^2.3.2
 
 dev_dependencies:
   flutter_test:

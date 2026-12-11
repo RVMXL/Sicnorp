@@ -12,7 +12,11 @@
 
 ## Status
 
-v0.1.0 is implemented strictly per the main spec sprints: architecture (Clean Architecture + BLoC), Supabase SQL migrations with the `redirect_call_to_random_user` RPC, WebRTC signaling, all 5 Sicnorp scenarios, friends and call screens with the wheel animation and the "Test roulette" debug button. GitHub Actions builds the release APK (artifact on every push to `main`, attached to `v*` releases). The "Full chaos console" expansion (all 17 meme buttons) will be a separate addendum.
+v0.2.0 is implemented strictly per the main spec sprints: architecture (Clean Architecture + BLoC), Supabase SQL migrations with the `redirect_call_to_random_user` RPC, WebRTC signaling, all 5 Sicnorp scenarios, friends and call screens with the wheel animation and the "Test roulette" debug button.
+
+GitHub Actions builds release APKs **split per ABI** (`arm64-v8a`, `armeabi-v7a`, `x86_64`) — each is several times smaller than a universal APK — and signs them with a stable release key stored in repository secrets, so updates install over previous versions. If the build has no Supabase config baked in, the app shows an **in-app setup screen** on first launch (Supabase URL + anon key are validated with a health check and saved on the device).
+
+The "Full chaos console" expansion (all 17 meme buttons) is planned as separate steps — see the roadmap issue.
 
 ## Getting started
 
@@ -21,18 +25,38 @@ v0.1.0 is implemented strictly per the main spec sprints: architecture (Clean Ar
 
    ```bash
    flutter create . --platforms android --org dev.rvmxl
-   python3 tool/ci_prepare_android.py   # permissions, sicnorp:// deep link, app label
+   python3 tool/ci_prepare_android.py   # permissions, sicnorp:// deep link, release signing
    ```
 
-3. Run the app with your project keys:
+3. Give the app its Supabase config — either way works:
 
-   ```bash
-   flutter run \
-     --dart-define=SUPABASE_URL=https://YOUR-PROJECT.supabase.co \
-     --dart-define=SUPABASE_ANON_KEY=YOUR-ANON-KEY
-   ```
+   * **At build time** — run with defines or set the `SUPABASE_URL` / `SUPABASE_ANON_KEY` repository secrets (CI bakes them into the APK):
 
-Readiness for the Social roulette is toggled on the friends screen — the profile then joins the `roulette_pool`. To build a release APK: `flutter build apk --release`.
+     ```bash
+     flutter run \
+       --dart-define=SUPABASE_URL=https://YOUR-PROJECT.supabase.co \
+       --dart-define=SUPABASE_ANON_KEY=YOUR-ANON-KEY
+     ```
+
+   * **On the device** — install an APK without config: on first launch the app shows a setup screen, paste the Project URL and anon key there (values are stored locally and survive restarts).
+
+4. Release build: `flutter build apk --release --split-per-abi`.
+
+### Release signing
+
+Updates must be signed with the same key, so the keystore lives in repository secrets:
+
+* `ANDROID_KEYSTORE_BASE64` — the keystore, base64-encoded;
+* `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+
+Generate once, keep the file safe and never commit it:
+
+```bash
+keytool -genkeypair -v -keystore sicnorp-release.jks -alias sicnorp \
+  -keyalg RSA -keysize 2048 -validity 10950 \
+  -dname "CN=Sicnorp, O=RVMXL, C=RU"
+base64 -w0 sicnorp-release.jks   # value for ANDROID_KEYSTORE_BASE64
+```
 
 ## Support
 

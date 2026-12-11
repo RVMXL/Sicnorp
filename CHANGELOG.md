@@ -5,6 +5,22 @@ English | [Русский](CHANGELOG.ru.md)
 All notable changes to the **Sicnorp** application are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows [SemVer](https://semver.org/).
 
+## [0.2.0] — 2026-12-11
+
+### Fixed
+
+- Registration and login work in builds without a baked-in Supabase config: on first launch the app shows an in-app setup screen where the Project URL and anon key are validated with a live `/auth/v1/health` check and saved on the device (no restart needed). Previously such builds pointed at a placeholder address, so every auth request failed.
+- Registration now handles email confirmation explicitly: when it is enabled in the Supabase project (the default), the app reports that the account was created and asks to confirm the email and log in, instead of a misleading error.
+- Human-readable auth error messages: wrong credentials, unconfirmed email, already registered email, weak password, missing Supabase tables (migrations not applied), no network.
+
+### Changed
+
+- Release APKs are split per ABI (`arm64-v8a`, `armeabi-v7a`, `x86_64`) — each file is several times smaller than the former universal APK.
+- Release APKs are signed with a stable key stored in repository secrets, so updates install over previous versions (v0.1.0 artifacts were signed per-run; one clean reinstall is required when switching to 0.2.0).
+- Supabase config can be baked in at build time via the new `SUPABASE_URL` / `SUPABASE_ANON_KEY` repository secrets.
+
+[0.2.0]: https://github.com/RVMXL/Sicnorp/releases/tag/v0.2.0
+
 ## [0.1.0] — 2026-12-11
 
 ### Added

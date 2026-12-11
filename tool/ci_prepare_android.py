@@ -13,7 +13,10 @@ Flutter несёт старые compileSdk/Kotlin, а плагины (flutter_tt
 3. задаёт android:label="Sicnorp";
 4. поднимает compileSdk до 36 и Kotlin-плагин до 2.2.0 (требования
    flutter_tts 4.2.x: kotlin-stdlib 2.2 и compileSdk 36);
-5. если рядом есть ios/Runner/Info.plist (ios/ не коммитится и в CI не
+5. подключает release-подпись, если рядом появился android/key.properties
+   (в CI файл восстанавливается из секретов ANDROID_KEYSTORE_*):
+   без него release-APK подписывается debug-ключом, как в шаблоне;
+6. если рядом есть ios/Runner/Info.plist (ios/ не коммитится и в CI не
    генерируется) — добавляет NSMicrophoneUsageDescription и URL-схему.
 
 Скрипт идемпотентен: повторный запуск ничего не ломает.
@@ -192,6 +195,116 @@ def patch_gradle(root: Path) -> None:
                 encoding="utf-8",
             )
             print("android.suppressUnsupportedCompileSdk добавлен")
+
+    # 4) Release-подпись из android/key.properties (восстанавливается в CI
+    #    из секретов ANDROID_KEYSTORE_*). Без ключа release-сборка
+    #    подписывается debug-ключом, как в шаблоне Flutter.
+    _patch_signing(root)
+
+
+SIGNING_PROPS_KTS = """\
+val sicnorpKeystoreProperties = java.util.Properties()
+val sicnorpKeystoreFile = rootProject.file("key.properties")
+if (sicnorpKeystoreFile.exists()) {
+    sicnorpKeystoreFile.inputStream().use { sicnorpKeystoreProperties.load(it) }
+}
+
+"""
+
+SIGNING_PROPS_GROOVY = """\
+def sicnorpKeystoreProperties = new Properties()
+def sicnorpKeystoreFile = rootProject.file("key.properties")
+if (sicnorpKeystoreFile.exists()) {
+    sicnorpKeystoreFile.withInputStream { sicnorpKeystoreProperties.load(it) }
+}
+
+"""
+
+SIGNING_CONFIG_KTS = """\
+    signingConfigs {
+        create("sicnorpRelease") {
+            if (sicnorpKeystoreFile.exists()) {
+                storeFile = file(sicnorpKeystoreProperties.getProperty("storeFile"))
+                storePassword = sicnorpKeystoreProperties.getProperty("storePassword")
+                keyAlias = sicnorpKeystoreProperties.getProperty("keyAlias")
+                keyPassword = sicnorpKeystoreProperties.getProperty("keyPassword")
+            }
+        }
+    }
+"""
+
+SIGNING_CONFIG_GROOVY = """\
+    signingConfigs {
+        sicnorpRelease {
+            if (sicnorpKeystoreFile.exists()) {
+                storeFile file(sicnorpKeystoreProperties.getProperty("storeFile"))
+                storePassword sicnorpKeystoreProperties.getProperty("storePassword")
+                keyAlias sicnorpKeystoreProperties.getProperty("keyAlias")
+                keyPassword sicnorpKeystoreProperties.getProperty("keyPassword")
+            }
+        }
+    }
+"""
+
+
+def _patch_signing(root: Path) -> None:
+    for name in ("build.gradle.kts", "build.gradle"):
+        app_gradle = root / "android" / "app" / name
+        if not app_gradle.exists():
+            continue
+        text = app_gradle.read_text(encoding="utf-8")
+
+        if "sicnorpRelease" in text:
+            print(f"{app_gradle}: release-подпись уже настроена")
+            return
+
+        if name.endswith(".kts"):
+            # Свойства кейстора — перед android { ... }.
+            text = text.replace(
+                "android {", SIGNING_PROPS_KTS + "android {", 1
+            )
+            # signingConfigs — сразу после строки ndkVersion.
+            text, n = re.subn(
+                r"(ndkVersion\s*=\s*.*\n)",
+                r"\1\n" + SIGNING_CONFIG_KTS,
+                text,
+                count=1,
+            )
+            if n == 0:
+                sys.exit(f"Не найден ndkVersion в {app_gradle}")
+
+            text = text.replace(
+                'signingConfig = signingConfigs.getByName("debug")',
+                "signingConfig = if (sicnorpKeystoreFile.exists()) { "
+                'signingConfigs.getByName("sicnorpRelease") } else { '
+                'signingConfigs.getByName("debug") }',
+                1,
+            )
+        else:  # Groovy-вариант шаблона
+            text = text.replace(
+                "android {", SIGNING_PROPS_GROOVY + "android {", 1
+            )
+            text, n = re.subn(
+                r"(ndkVersion\s+.*\n)",
+                r"\1\n" + SIGNING_CONFIG_GROOVY,
+                text,
+                count=1,
+            )
+            if n == 0:
+                sys.exit(f"Не найден ndkVersion в {app_gradle}")
+
+            text = text.replace(
+                "signingConfig signingConfigs.debug",
+                "signingConfig sicnorpKeystoreFile.exists() "
+                "? signingConfigs.sicnorpRelease : signingConfigs.debug",
+                1,
+            )
+
+        app_gradle.write_text(text, encoding="utf-8")
+        print(f"release-подпись подключена в {app_gradle}")
+        return
+
+    sys.exit("android/app/build.gradle(.kts) не найден")
 
 
 def main() -> None:

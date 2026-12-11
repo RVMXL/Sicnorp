@@ -12,7 +12,11 @@
 
 ## Статус
 
-v0.1.0 реализована строго по спринтам основного ТЗ: архитектура (Clean Architecture + BLoC), SQL-миграции Supabase с RPC `redirect_call_to_random_user`, сигналинг WebRTC, все 5 сценариев «Сыклонить», экраны друзей и вызова с анимацией рулетки и кнопкой «Тест рулетки». Сборку релизного APK выполняет GitHub Actions (артефакт на каждом пуше в `main`, прикладывается к релизам `v*`). Расширение «Полный пульт хаоса» (все 17 кнопок из мема) будет оформлено отдельным дополнением.
+v0.2.0 реализована строго по спринтам основного ТЗ: архитектура (Clean Architecture + BLoC), SQL-миграции Supabase с RPC `redirect_call_to_random_user`, сигналинг WebRTC, все 5 сценариев «Сыклонить», экраны друзей и вызова с анимацией рулетки и кнопкой «Тест рулетки».
+
+GitHub Actions собирает релизные APK **с разбивкой по ABI** (`arm64-v8a`, `armeabi-v7a`, `x86_64`) — каждый в несколько раз меньше универсального — и подписывает их стабильным ключом из секретов репозитория, поэтому обновления встают поверх предыдущих версий. Если сборка без конфигурации Supabase, при первом запуске приложение показывает **экран настройки**: URL проекта и anon key проверяются запросом health и сохраняются на устройстве.
+
+Расширение «Полный пульт хаоса» (все 17 кнопок из мема) разбито на отдельные шаги — см. issue с дорожной картой.
 
 ## Запуск
 
@@ -21,18 +25,38 @@ v0.1.0 реализована строго по спринтам основно�
 
    ```bash
    flutter create . --platforms android --org dev.rvmxl
-   python3 tool/ci_prepare_android.py   # права, deep link sicnorp://, подпись приложения
+   python3 tool/ci_prepare_android.py   # права, deep link sicnorp://, подпись release-сборки
    ```
 
-3. Запустите приложение с ключами проекта:
+3. Сообщите приложению конфигурацию Supabase — любой из способов:
 
-   ```bash
-   flutter run \
-     --dart-define=SUPABASE_URL=https://YOUR-PROJECT.supabase.co \
-     --dart-define=SUPABASE_ANON_KEY=YOUR-ANON-KEY
-   ```
+   * **При сборке** — запустите с dart-define или задайте секреты репозитория `SUPABASE_URL` / `SUPABASE_ANON_KEY` (CI зашьёт их в APK):
 
-Готовность к «Социальной рулетке» включается тумблером на экране друзей — профиль попадает в пул `roulette_pool`. Для сборки релизного APK: `flutter build apk --release`.
+     ```bash
+     flutter run \
+       --dart-define=SUPABASE_URL=https://YOUR-PROJECT.supabase.co \
+       --dart-define=SUPABASE_ANON_KEY=YOUR-ANON-KEY
+     ```
+
+   * **На устройстве** — установите APK без конфигурации: при первом запуске откроется экран настройки, вставьте туда Project URL и anon key (значения сохраняются локально и переживают перезапуски).
+
+4. Сборка релиза: `flutter build apk --release --split-per-abi`.
+
+### Подпись релизов
+
+Обновления должны быть подписаны одним и тем же ключом, поэтому кейстор живёт в секретах репозитория:
+
+* `ANDROID_KEYSTORE_BASE64` — кейстор в base64;
+* `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+
+Ключ генерируется один раз, файл храните в надёжном месте и не коммитьте:
+
+```bash
+keytool -genkeypair -v -keystore sicnorp-release.jks -alias sicnorp \
+  -keyalg RSA -keysize 2048 -validity 10950 \
+  -dname "CN=Sicnorp, O=RVMXL, C=RU"
+base64 -w0 sicnorp-release.jks   # значение для ANDROID_KEYSTORE_BASE64
+```
 
 ## Поддержка
 

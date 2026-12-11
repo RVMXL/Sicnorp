@@ -15,16 +15,19 @@ class AuthRepositoryImpl implements AuthRepository {
   String? get _userId => _client.auth.currentUser?.id;
 
   @override
-  Future<Profile> signUp({
+  Future<Profile?> signUp({
     required String email,
     required String password,
     required String username,
   }) async {
-    await _client.auth.signUp(
+    final response = await _client.auth.signUp(
       email: email,
       password: password,
       data: {'username': username},
     );
+    // В проекте с включённым подтверждением email (настройка Supabase по
+    // умолчанию) сессии после signUp нет — просим подтвердить почту.
+    if (response.session == null) return null;
     return _loadProfile();
   }
 

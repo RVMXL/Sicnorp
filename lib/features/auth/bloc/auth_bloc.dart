@@ -147,6 +147,14 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         password: event.password,
         username: event.username,
       );
+      // Сессии нет — в проекте Supabase включено подтверждение email.
+      if (profile == null) {
+        emit(const Unauthenticated(
+          error: 'Аккаунт создан. Подтвердите email по ссылке из письма, '
+              'затем войдите.',
+        ));
+        return;
+      }
       await _auth.setOnline(true);
       emit(Authenticated(profile));
     } catch (e) {
@@ -184,8 +192,49 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
+  /// Человекочитаемые тексты вместо сырых исключений Supabase/сети —
+  /// иначе «регистрация не работает» невозможно диагностировать.
   String _readable(Object error) {
     final text = error.toString();
-    return text.replaceFirst(RegExp(r'^(AuthException|StateError):\s*'), '');
+    final message = text.replaceFirst(
+      RegExp(r'^(AuthException|PostgrestException|StateError|Exception):\s*'),
+      '',
+    );
+    final t = message.toLowerCase();
+
+    if (t.contains('email not confirmed')) {
+      return 'Подтвердите email по ссылке из письма, затем войдите.';
+    }
+    if (t.contains('invalid login credentials')) {
+      return 'Неверный email или пароль.';
+    }
+    if (t.contains('user already registered') ||
+        t.contains('already been registered')) {
+      return 'Пользователь с таким email уже зарегистрирован.';
+    }
+    if (t.contains('password should be at least') ||
+        t.contains('weak password')) {
+      return 'Пароль слишком короткий: минимум 6 символов.';
+    }
+    if (t.contains('unable to validate email') || t.contains('invalid email')) {
+      return 'Некорректный email.';
+    }
+    if (t.contains('42p01') ||
+        (t.contains('relation') && t.contains('does not exist'))) {
+      return 'Таблицы Supabase не созданы: выполните SQL-файлы из папки '
+          'supabase/migrations в SQL Editor проекта (по порядку).';
+    }
+    if (t.contains('failed host lookup') ||
+        t.contains('socketexception') ||
+        t.contains('connection refused') ||
+        t.contains('connection closed') ||
+        t.contains('connection errored') ||
+        t.contains('clientexception') ||
+        t.contains('your-project.supabase.co')) {
+      return 'Нет связи с сервером Supabase. Проверьте интернет и настройки '
+          'проекта — они задаются на экране настройки при первом запуске.';
+    }
+    if (message.trim().isEmpty) return 'Неизвестная ошибка авторизации.';
+    return message;
   }
 }
