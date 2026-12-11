@@ -33,6 +33,7 @@ ANDROID_PERMISSIONS = (
 )
 
 COMPILE_SDK = 36
+MIN_SDK = 24
 KOTLIN_VERSION = "2.2.0"
 
 INTENT_FILTER = """\
@@ -124,12 +125,13 @@ def patch_ios_info_plist(path: Path) -> None:
 
 
 def patch_gradle(root: Path) -> None:
-    """compileSdk 36 + Kotlin 2.2.0: требования flutter_tts 4.2.x.
+    """compileSdk 36, minSdk 24, Kotlin 2.2.0 — требования flutter_tts 4.2.x.
 
     Kotlin 1.8 из шаблона не читает metadata 2.2.0 (kotlin-stdlib из
-    flutter_tts), а compileSdk 35 меньше требуемого плагином 36.
+    flutter_tts), compileSdk 35 меньше требуемого плагином 36, а
+    minSdk 21 — ниже требуемых плагином 24.
     """
-    # 1) compileSdk в android/app/build.gradle(.kts).
+    # 1) compileSdk/minSdk в android/app/build.gradle(.kts).
     for name in ("build.gradle", "build.gradle.kts"):
         app_gradle = root / "android" / "app" / name
         if not app_gradle.exists():
@@ -145,6 +147,18 @@ def patch_gradle(root: Path) -> None:
             print(f"compileSdk -> {COMPILE_SDK} в {app_gradle}")
         else:
             print(f"{app_gradle}: compileSdk уже настроен")
+
+        text = app_gradle.read_text(encoding="utf-8")
+        new_text, n = re.subn(
+            r"minSdk\s*=\s*(flutter\.minSdkVersion|\d+)",
+            f"minSdk = {MIN_SDK}",
+            text,
+        )
+        if n and new_text != text:
+            app_gradle.write_text(new_text, encoding="utf-8")
+            print(f"minSdk -> {MIN_SDK} в {app_gradle}")
+        else:
+            print(f"{app_gradle}: minSdk уже настроен")
         break
     else:
         sys.exit("android/app/build.gradle не найден")
