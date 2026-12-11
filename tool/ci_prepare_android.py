@@ -2,14 +2,18 @@
 """Готовит android-скаффолд (сгенерированный `flutter create .`) к сборке Sicnorp.
 
 `flutter create` кладёт пустой манифест без сетевых и микрофонных прав,
-а WebRTC и Supabase без них в release-сборке не работают. Скрипт:
+а WebRTC и Supabase без них в release-сборке не работают. Плюс шаблон
+Flutter несёт старые compileSdk/Kotlin, а плагины (flutter_tts) требуют
+новее. Скрипт:
 
 1. добавляет в android/app/src/main/AndroidManifest.xml права
    INTERNET / RECORD_AUDIO / MODIFY_AUDIO_SETTINGS (+ Bluetooth-гарнитуры);
 2. вешает на MainActivity intent-filter для deep link
    `sicnorp://invite/<token>` (способ добавления друзей № 3);
 3. задаёт android:label="Sicnorp";
-4. если рядом есть ios/Runner/Info.plist (ios/ не коммитится и в CI не
+4. поднимает compileSdk до 36 и Kotlin-плагин до 2.2.0 (требования
+   flutter_tts 4.2.x: kotlin-stdlib 2.2 и compileSdk 36);
+5. если рядом есть ios/Runner/Info.plist (ios/ не коммитится и в CI не
    генерируется) — добавляет NSMicrophoneUsageDescription и URL-схему.
 
 Скрипт идемпотентен: повторный запуск ничего не ломает.
@@ -27,6 +31,9 @@ ANDROID_PERMISSIONS = (
     "android.permission.MODIFY_AUDIO_SETTINGS",
     "android.permission.BLUETOOTH_CONNECT",
 )
+
+COMPILE_SDK = 36
+KOTLIN_VERSION = "2.2.0"
 
 INTENT_FILTER = """\
             <intent-filter>
@@ -116,6 +123,63 @@ def patch_ios_info_plist(path: Path) -> None:
         print(f"{path} уже настроен")
 
 
+def patch_gradle(root: Path) -> None:
+    """compileSdk 36 + Kotlin 2.2.0: требования flutter_tts 4.2.x.
+
+    Kotlin 1.8 из шаблона не читает metadata 2.2.0 (kotlin-stdlib из
+    flutter_tts), а compileSdk 35 меньше требуемого плагином 36.
+    """
+    # 1) compileSdk в android/app/build.gradle(.kts).
+    for name in ("build.gradle", "build.gradle.kts"):
+        app_gradle = root / "android" / "app" / name
+        if not app_gradle.exists():
+            continue
+        text = app_gradle.read_text(encoding="utf-8")
+        new_text, n = re.subn(
+            r"compileSdk\s*=\s*(flutter\.compileSdkVersion|\d+)",
+            f"compileSdk = {COMPILE_SDK}",
+            text,
+        )
+        if n and new_text != text:
+            app_gradle.write_text(new_text, encoding="utf-8")
+            print(f"compileSdk -> {COMPILE_SDK} в {app_gradle}")
+        else:
+            print(f"{app_gradle}: compileSdk уже настроен")
+        break
+    else:
+        sys.exit("android/app/build.gradle не найден")
+
+    # 2) Kotlin-плагин в android/settings.gradle(.kts).
+    for name in ("settings.gradle", "settings.gradle.kts"):
+        settings = root / "android" / name
+        if not settings.exists():
+            continue
+        text = settings.read_text(encoding="utf-8")
+        new_text, n = re.subn(
+            r'(org\.jetbrains\.kotlin\.android"\s+version\s+")([^"]+)(")',
+            rf"\g<1>{KOTLIN_VERSION}\g<3>",
+            text,
+        )
+        if n and new_text != text:
+            settings.write_text(new_text, encoding="utf-8")
+            print(f"kotlin.android -> {KOTLIN_VERSION} в {settings}")
+        else:
+            print(f"{settings}: версия Kotlin уже настроена")
+        break
+
+    # 3) Подавляем предупреждение AGP о compileSdk выше максимума AGP.
+    props = root / "android" / "gradle.properties"
+    if props.exists():
+        text = props.read_text(encoding="utf-8")
+        if "android.suppressUnsupportedCompileSdk" not in text:
+            props.write_text(
+                text.rstrip("\n")
+                + f"\nandroid.suppressUnsupportedCompileSdk={COMPILE_SDK}\n",
+                encoding="utf-8",
+            )
+            print("android.suppressUnsupportedCompileSdk добавлен")
+
+
 def main() -> None:
     root = Path(__file__).resolve().parent.parent
 
@@ -125,6 +189,8 @@ def main() -> None:
     else:
         print("android/ не найден — сначала выполните: flutter create . --platforms android")
         sys.exit(1)
+
+    patch_gradle(root)
 
     info_plist = root / "ios" / "Runner" / "Info.plist"
     if info_plist.exists():
