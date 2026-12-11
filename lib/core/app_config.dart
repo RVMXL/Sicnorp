@@ -1,11 +1,15 @@
-/// Runtime configuration passed via --dart-define.
+/// Runtime configuration.
+///
+/// Реальные значения проекта зашиты по умолчанию, чтобы CI-сборка без
+/// секретов всё равно работала. Publishable key создан для публичного
+/// использования (RLS защищает данные). При необходимости можно
+/// переопределить через --dart-define:
 ///
 /// flutter run \
-///   --dart-define=SUPABASE_URL=https://YOUR-PROJECT.supabase.co \
-///   --dart-define=SUPABASE_ANON_KEY=YOUR-ANON-KEY
+///   --dart-define=SUPABASE_URL=... \
+///   --dart-define=SUPABASE_ANON_KEY=...
 ///
-/// Если сборка выполнена без --dart-define (типовой CI-билд без секретов),
-/// значения ниже остаются заглушками — тогда при первом запуске приложение
+/// Если конфигурация всё же не задана (пустые значения), приложение
 /// показывает экран настройки (lib/features/auth/ui/setup_screen.dart),
 /// где URL и anon key вводятся вручную и сохраняются на устройстве.
 class AppConfig {
@@ -16,12 +20,12 @@ class AppConfig {
 
   static const String supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
-    defaultValue: placeholderUrl,
+    defaultValue: 'https://mlqwemrauwdtkxqbcaoe.supabase.co',
   );
 
   static const String supabaseAnonKey = String.fromEnvironment(
     'SUPABASE_ANON_KEY',
-    defaultValue: placeholderAnonKey,
+    defaultValue: 'sb_publishable_o2hLt08_IObH_sQpWRHplQ_c6s2rLcA',
   );
 
   /// true — в сборку зашита настоящая конфигурация Supabase, и экран

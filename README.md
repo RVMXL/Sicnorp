@@ -2,6 +2,10 @@
 
 [Русский](README.ru.md) | English
 
+<p align="center">
+  <img src="docs/preview.png" alt="Sicnorp — excuse calls &amp; the chicken-out wheel" width="720">
+</p>
+
 **Sicnorp** is a concept humorous VoIP calling app for iOS and Android, in the spirit of Telegram calls. On the incoming call screen, next to the usual Accept / Decline, there is a central **"Syklonit" (Sicnorp)** button: pressing it rolls a roulette of 5 absurd excuse scenarios — from the endless ringback tone to rerouting the caller to a random online stranger. Stack: Flutter (Dart) + flutter_webrtc (P2P audio) + Supabase (PostgreSQL, Auth, Realtime).
 
 ## Documentation
@@ -12,9 +16,9 @@
 
 ## Status
 
-v0.2.0 is implemented strictly per the main spec sprints: architecture (Clean Architecture + BLoC), Supabase SQL migrations with the `redirect_call_to_random_user` RPC, WebRTC signaling, all 5 Sicnorp scenarios, friends and call screens with the wheel animation and the "Test roulette" debug button.
+v0.2.2 implements the main spec sprints: architecture (Clean Architecture + BLoC), Supabase SQL migrations with the `redirect_call_to_random_user` RPC, WebRTC signaling, all 5 Sicnorp scenarios, friends and call screens with the wheel animation and the "Test roulette" debug button. The launcher now ships with the brand icon (legacy + adaptive), and the Supabase project config is baked into CI builds, so sign-up/sign-in work out of the box; the in-app setup screen remains only as a fallback.
 
-GitHub Actions builds release APKs **split per ABI** (`arm64-v8a`, `armeabi-v7a`, `x86_64`) — each is several times smaller than a universal APK — and signs them with a stable release key stored in repository secrets, so updates install over previous versions. If the build has no Supabase config baked in, the app shows an **in-app setup screen** on first launch (Supabase URL + anon key are validated with a health check and saved on the device).
+GitHub Actions builds release APKs **split per ABI** (`arm64-v8a`, `armeabi-v7a`, `x86_64`) — each is several times smaller than a universal APK — and signs them with a stable release key stored in repository secrets, so updates install over previous versions.
 
 The "Full chaos console" expansion (all 17 meme buttons) is planned as separate steps — see the roadmap issue.
 

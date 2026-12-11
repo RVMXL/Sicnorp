@@ -5,6 +5,20 @@ English | [Русский](CHANGELOG.ru.md)
 All notable changes to the **Sicnorp** application are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows [SemVer](https://semver.org/).
 
+## [0.2.2] — 2026-12-11
+
+### Fixed
+
+- **Sign-up / sign-in now work out of the box.** Two root causes were found and eliminated: the live Supabase project was missing its SQL schema (`profiles` / `friendships` / `calls` / `ice_candidates` tables never existed — the login request died right after authentication), and the CI build had no Supabase config, so release APKs shipped with placeholder values and showed the setup screen instead of the login form.
+
+### Added
+
+- The real project config is now baked into builds (repository secrets `SUPABASE_URL` / `SUPABASE_ANON_KEY` plus in-code defaults); the setup screen remains a fallback only.
+- Brand app icon: legacy launcher icons for all densities plus an adaptive icon (Android 8+), installed by `tool/ci_prepare_android.py` from committed assets in `tool/app_icon/`.
+- Repository preview banner (`docs/preview.png`).
+
+[0.2.2]: https://github.com/RVMXL/Sicnorp/releases/tag/v0.2.2
+
 ## [0.2.1] — 2026-12-11
 
 ### Fixed

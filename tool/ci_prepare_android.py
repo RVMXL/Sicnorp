@@ -16,7 +16,10 @@ Flutter несёт старые compileSdk/Kotlin, а плагины (flutter_tt
 5. подключает release-подпись, если рядом появился android/key.properties
    (в CI файл восстанавливается из секретов ANDROID_KEYSTORE_*):
    без него release-APK подписывается debug-ключом, как в шаблоне;
-6. если рядом есть ios/Runner/Info.plist (ios/ не коммитится и в CI не
+6. ставит фирменную иконку приложения: готовые mipmap-наборы из
+   tool/app_icon/res (legacy + adaptive для Android 8+) копируются
+   поверх дефолтного флаттеровского лаунчера;
+7. если рядом есть ios/Runner/Info.plist (ios/ не коммитится и в CI не
    генерируется) — добавляет NSMicrophoneUsageDescription и URL-схему.
 
 Скрипт идемпотентен: повторный запуск ничего не ломает.
@@ -25,6 +28,7 @@ Flutter несёт старые compileSdk/Kotlin, а плагины (flutter_tt
 from __future__ import annotations
 
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -321,6 +325,21 @@ def _patch_signing(root: Path) -> None:
     sys.exit("android/app/build.gradle(.kts) не найден")
 
 
+def install_icons(root: Path) -> None:
+    """Копирует фирменные mipmap-наборы поверх шаблона flutter create.
+
+    Источник — tool/app_icon/res: legacy ic_launcher(_round).png для всех
+    плотностей + adaptive-иконка (mipmap-anydpi-v26, фон @color/
+    ic_launcher_background, передний план ic_launcher_foreground).
+    """
+    src = root / "tool" / "app_icon" / "res"
+    dst = root / "android" / "app" / "src" / "main" / "res"
+    if not (src / "mipmap-xxxhdpi" / "ic_launcher.png").exists():
+        sys.exit(f"иконки не найдены: {src}")
+    shutil.copytree(src, dst, dirs_exist_ok=True)
+    print(f"иконки установлены: {src} -> {dst}")
+
+
 def main() -> None:
     root = Path(__file__).resolve().parent.parent
 
@@ -332,6 +351,7 @@ def main() -> None:
         sys.exit(1)
 
     patch_gradle(root)
+    install_icons(root)
 
     info_plist = root / "ios" / "Runner" / "Info.plist"
     if info_plist.exists():
