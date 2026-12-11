@@ -6,10 +6,12 @@ import 'package:sicnorp/core/backend_config.dart';
 /// Проверки экрана настройки Supabase (появился в v0.2.0: сборки без
 /// --dart-define не должны молча падать на каждом запросе).
 ///
-/// С v0.2.2 реальная конфигурация проекта зашита в код как default
-/// значения (см. AppConfig), поэтому в тестовой сборке без dart-define
-/// isConfigured обязан быть true — это гарантия, что «из коробки»
-/// работает авторизация. Заглушки больше не используются по умолчанию.
+/// С v0.3.1 реальная конфигурация НЕ хранится в репозитории (правило
+/// free-tier: никаких ключей в файлах кода). Она попадает в сборку через
+/// `--dart-define-from-file=.env` (CI берёт значения из секретов,
+/// локально — из скопированного `.env.example`). В тестовой сборке без
+/// .env конфигурация обязана считаться незаданной — тогда приложение
+/// честно показывает экран настройки вместо молчаливых ошибок сети.
 void main() {
   group('BackendConfig.validate', () {
     test('пустой URL — ошибка', () {
@@ -42,16 +44,28 @@ void main() {
     });
   });
 
-  group('AppConfig.isConfigured', () {
-    test('в сборке без dart-define конфигурация зашита в код (v0.2.2)', () {
-      expect(AppConfig.isConfigured, isTrue);
+  group('AppConfig.configuredWith', () {
+    test('заглушки и пустота — конфигурация не задана', () {
+      expect(
+        AppConfig.configuredWith(
+            AppConfig.placeholderUrl, AppConfig.placeholderAnonKey),
+        isFalse,
+      );
+      expect(AppConfig.configuredWith('', 'k' * 40), isFalse);
+      expect(AppConfig.configuredWith('https://xyz.supabase.co', ''), isFalse);
     });
 
-    test('зашитые значения — не заглушки', () {
-      expect(AppConfig.supabaseUrl, isNot(contains('YOUR-PROJECT')));
-      expect(AppConfig.supabaseAnonKey, isNot('YOUR-ANON-KEY'));
-      expect(AppConfig.supabaseUrl, startsWith('https://'));
-      expect(AppConfig.supabaseAnonKey.length, greaterThanOrEqualTo(40));
+    test('настоящие значения — конфигурация задана', () {
+      expect(
+        AppConfig.configuredWith('https://xyz.supabase.co', 'k' * 40),
+        isTrue,
+      );
+    });
+  });
+
+  group('AppConfig.isConfigured (тестовая сборка без .env)', () {
+    test('без .env конфигурация не считается заданной', () {
+      expect(AppConfig.isConfigured, isFalse);
     });
   });
 }

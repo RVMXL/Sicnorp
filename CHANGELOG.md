@@ -5,6 +5,18 @@ English | [Русский](CHANGELOG.ru.md)
 All notable changes to the **Sicnorp** application are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows [SemVer](https://semver.org/).
 
+## [0.3.1] — 2026-12-11
+
+### Fixed
+
+- **Accounts created before 0.3.0 can sign in again.** Supabase Auth refuses password sign-in while an account's email is unconfirmed, so legacy (email-era) accounts failed with "Email not confirmed" even after the app issued them a device secret. The server functions that hand out the secret (`sicnorp_confirm_login_by_nickname`, `sicnorp_claim_secret`) now confirm the email on the way, and existing accounts were confirmed by the one-time migration `0005`.
+
+### Added
+
+- **Automatic database housekeeping.** Finished calls, stale "ringing" calls and ICE candidates older than 1 hour, plus consumed login codes older than 1 day, are deleted automatically — hourly via `pg_cron` and, as a fallback, by a trigger on `calls` activity. Keeps the free-tier database far below the 500 MB limit (migration `0005`).
+
+[0.3.1]: https://github.com/RVMXL/Sicnorp/releases/tag/v0.3.1
+
 ## [0.3.0] — 2026-12-11
 
 ### Changed

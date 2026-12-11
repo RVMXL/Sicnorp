@@ -91,29 +91,32 @@ jobs:
             echo "ANDROID_KEYSTORE_BASE64 is not set - APKs get an ephemeral debug signature."
           fi
 
-      # Если в секретах задан SUPABASE_URL и SUPABASE_ANON_KEY — зашиваем их
-      # в сборку; иначе конфигурация вводится на экране настройки приложения.
+      # Правило free-tier: конфигурация не хранится в файлах кода. Если в
+      # секретах заданы SUPABASE_URL и SUPABASE_ANON_KEY — пишем их в .env
+      # (в .gitignore) и зашиваем через --dart-define-from-file; иначе
+      # конфигурация вводится на экране настройки приложения.
       - name: Resolve Supabase build-time config
         id: config
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
-          DEFINES=""
           if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_ANON_KEY" ]; then
-            DEFINES="--dart-define=SUPABASE_URL=$SUPABASE_URL --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY"
-            echo "Baking Supabase config from repository secrets."
+            printf 'SUPABASE_URL=%s\nSUPABASE_ANON_KEY=%s\n' "$SUPABASE_URL" "$SUPABASE_ANON_KEY" > .env
+            echo "Supabase config baked from repository secrets via .env."
           else
             echo "No Supabase secrets - the app shows its in-app setup screen."
           fi
-          echo "defines=$DEFINES" >> "$GITHUB_OUTPUT"
 
       - name: Install dependencies
         run: flutter pub get
 
       # Отдельный APK под каждый ABI: втрое-вчетверо меньше универсального.
       - name: Build APKs (split per ABI)
-        run: flutter build apk --release --split-per-abi ${{ steps.config.outputs.defines }}
+        run: |
+          ARGS=""
+          if [ -f .env ]; then ARGS="--dart-define-from-file=.env"; fi
+          flutter build apk --release --split-per-abi $ARGS
 
       # Страховка после инцидента v0.2.0: убеждаемся, что APK подписан
       # именно release-ключом Sicnorp, а не debug-ключом раннера.
@@ -134,21 +137,29 @@ jobs:
           done
 
       # Имена с названием приложения и версией (как в FileAnvil):
-      # Sicnorp-0.3.0-arm64-v8a.apk и т.д. + SHA256SUMS-android.txt.
+      # Sicnorp-0.3.1-arm64-v8a.apk и т.д. + SHA256SUMS-android.txt.
       - name: Rename APKs with app name and make checksums
         id: rename
         run: |
           VERSION="$(sed -n 's/^version:[[:space:]]*\([0-9][0-9.]*\).*/\1/p' pubspec.yaml | head -1)"
-          [ -n "$VERSION" ] || VERSION="0.3.0"
+          if [ -z "$VERSION" ]; then
+            echo "ERROR: could not read version from pubspec.yaml"; exit 1
+          fi
           OUT="build/app/outputs/flutter-apk"
           DEST="build/app/outputs/sicnorp"
           mkdir -p "$DEST"
+          shopt -s nullglob
           for apk in "$OUT"/app-*-release.apk; do
-            ABI="$(sed -n 's/^app-\(.*\)-release\.apk$/\1/p' "$(basename "$apk")")"
+            base="$(basename "$apk")"
+            ABI="${base#app-}"          # app-arm64-v8a-release.apk -> arm64-v8a-release.apk
+            ABI="${ABI%-release.apk}"   # -> arm64-v8a
             NEW="Sicnorp-${VERSION}-${ABI}.apk"
             cp "$apk" "$DEST/$NEW"
-            echo "renamed: $(basename "$apk") -> $NEW"
+            echo "renamed: $base -> $NEW"
           done
+          if [ -z "$(ls "$DEST"/Sicnorp-*.apk 2>/dev/null)" ]; then
+            echo "ERROR: no APKs found in $OUT"; exit 1
+          fi
           ( cd "$DEST" && sha256sum Sicnorp-*.apk > SHA256SUMS-android.txt )
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           ls -la "$DEST"

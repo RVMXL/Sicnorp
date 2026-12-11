@@ -33,6 +33,7 @@ __pycache__/
 # Environment and signing keys (never commit)
 .env
 .env.*
+!.env.example
 key.properties
 *.jks
 *.keystore

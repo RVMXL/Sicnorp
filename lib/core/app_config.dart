@@ -1,40 +1,41 @@
 /// Runtime configuration.
 ///
-/// Реальные значения проекта зашиты по умолчанию, чтобы CI-сборка без
-/// секретов всё равно работала. Publishable key создан для публичного
-/// использования (RLS защищает данные). При необходимости можно
-/// переопределить через --dart-define:
+/// Значения Supabase НЕ хранятся в репозитории (правило free-tier: никаких
+/// ключей в публичных файлах). Они попадают в сборку через `.env`:
 ///
-/// flutter run \
-///   --dart-define=SUPABASE_URL=... \
-///   --dart-define=SUPABASE_ANON_KEY=...
+///   flutter run --dart-define-from-file=.env
+///   flutter build apk --dart-define-from-file=.env
 ///
-/// Если конфигурация всё же не задана (пустые значения), приложение
-/// показывает экран настройки (lib/features/auth/ui/setup_screen.dart),
-/// где URL и anon key вводятся вручную и сохраняются на устройстве.
+/// Локально: скопируйте `.env.example` в `.env` и подставьте URL и anon key
+/// своего проекта. CI зашивает их из секретов `SUPABASE_URL` /
+/// `SUPABASE_ANON_KEY`. Publishable key создан для публичного использования
+/// (RLS защищает данные), но правило проекта — держать его только в `.env`.
+///
+/// Если конфигурация не задана (пустые значения), приложение показывает
+/// экран настройки (lib/features/auth/ui/setup_screen.dart), где URL и
+/// anon key вводятся вручную и сохраняются на устройстве.
 class AppConfig {
   const AppConfig._();
 
   static const String placeholderUrl = 'https://YOUR-PROJECT.supabase.co';
   static const String placeholderAnonKey = 'YOUR-ANON-KEY';
 
-  static const String supabaseUrl = String.fromEnvironment(
-    'SUPABASE_URL',
-    defaultValue: 'https://mlqwemrauwdtkxqbcaoe.supabase.co',
-  );
+  static const String supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 
-  static const String supabaseAnonKey = String.fromEnvironment(
-    'SUPABASE_ANON_KEY',
-    defaultValue: 'sb_publishable_o2hLt08_IObH_sQpWRHplQ_c6s2rLcA',
-  );
+  static const String supabaseAnonKey =
+      String.fromEnvironment('SUPABASE_ANON_KEY');
+
+  /// Чистая функция для тестов: считать ли пару (url, key) настоящей
+  /// конфигурацией (не заглушкой и не пустотой).
+  static bool configuredWith(String url, String key) =>
+      url.isNotEmpty &&
+      key.isNotEmpty &&
+      url != placeholderUrl &&
+      key != placeholderAnonKey;
 
   /// true — в сборку зашита настоящая конфигурация Supabase, и экран
   /// настройки не нужен.
-  static bool get isConfigured =>
-      supabaseUrl != placeholderUrl &&
-      supabaseAnonKey != placeholderAnonKey &&
-      supabaseUrl.isNotEmpty &&
-      supabaseAnonKey.isNotEmpty;
+  static bool get isConfigured => configuredWith(supabaseUrl, supabaseAnonKey);
 
   /// Public STUN servers; TURN подключается в v0.2 (см. ТЗ, раздел 6).
   static const List<Map<String, dynamic>> iceServers = [
