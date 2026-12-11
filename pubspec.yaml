@@ -1,0 +1,43 @@
+name: sicnorp
+description: Sicnorp — concept humor VoIP app with the Syklonit button (Flutter + WebRTC + Supabase).
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # VoIP
+  flutter_webrtc: ^0.12.4
+
+  # Backend & signaling
+  supabase_flutter: ^2.8.2
+
+  # State & architecture
+  flutter_bloc: ^8.1.6
+  equatable: ^2.0.5
+  get_it: ^8.0.0
+
+  # Audio injection (Sicnorp scenarios 2 and 3)
+  audioplayers: ^6.1.0
+  flutter_tts: ^4.0.3
+
+  # Microphone runtime permission before getUserMedia
+  permission_handler: ^11.3.1
+
+  # Deep links sicnorp://invite/<token> (friends system, way 3)
+  app_links: ^6.3.0
+
+  # Phone hash for the friends system (scenario: add by phone)
+  crypto: ^3.0.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true

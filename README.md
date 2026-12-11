@@ -12,7 +12,27 @@
 
 ## Status
 
-In design. The main specification (v1.0) is published; development follows the sprint plan from the spec. The "Full chaos console" expansion (all 17 meme buttons) will be a separate addendum.
+v0.1.0 is implemented strictly per the main spec sprints: architecture (Clean Architecture + BLoC), Supabase SQL migrations with the `redirect_call_to_random_user` RPC, WebRTC signaling, all 5 Sicnorp scenarios, friends and call screens with the wheel animation and the "Test roulette" debug button. GitHub Actions builds the release APK (artifact on every push to `main`, attached to `v*` releases). The "Full chaos console" expansion (all 17 meme buttons) will be a separate addendum.
+
+## Getting started
+
+1. Create a Supabase project and run the SQL from `supabase/migrations/` in order (SQL Editor or `supabase db push`).
+2. Generate the platform scaffolding and configure the manifest:
+
+   ```bash
+   flutter create . --platforms android --org dev.rvmxl
+   python3 tool/ci_prepare_android.py   # permissions, sicnorp:// deep link, app label
+   ```
+
+3. Run the app with your project keys:
+
+   ```bash
+   flutter run \
+     --dart-define=SUPABASE_URL=https://YOUR-PROJECT.supabase.co \
+     --dart-define=SUPABASE_ANON_KEY=YOUR-ANON-KEY
+   ```
+
+Readiness for the Social roulette is toggled on the friends screen — the profile then joins the `roulette_pool`. To build a release APK: `flutter build apk --release`.
 
 ## Support
 

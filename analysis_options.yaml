@@ -1,0 +1,6 @@
+include: package:flutter_lints/flutter.yaml
+
+linter:
+  rules:
+    # Стилистика вторична: главное — работающая логика сценариев.
+    always_declare_return_types: false
