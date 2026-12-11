@@ -16,9 +16,11 @@
 
 ## Status
 
-v0.2.2 implements the main spec sprints: architecture (Clean Architecture + BLoC), Supabase SQL migrations with the `redirect_call_to_random_user` RPC, WebRTC signaling, all 5 Sicnorp scenarios, friends and call screens with the wheel animation and the "Test roulette" debug button. The launcher now ships with the brand icon (legacy + adaptive), and the Supabase project config is baked into CI builds, so sign-up/sign-in work out of the box; the in-app setup screen remains only as a fallback.
+v0.3.0 reworks authorization the Telegram way. An account is created automatically from a phone number — no email, no password. The number is stored server-side only; your public identity is a unique **@nickname** friends use to find you. The device with the SIM stays signed in (the session persists), and a login from a new device by @nickname sends a confirmation code **into the app on the account's device** over Supabase Realtime — no SMS provider needed (works on the free plan). Email can be attached optionally, purely for account recovery via a one-time code.
 
-GitHub Actions builds release APKs **split per ABI** (`arm64-v8a`, `armeabi-v7a`, `x86_64`) — each is several times smaller than a universal APK — and signs them with a stable release key stored in repository secrets, so updates install over previous versions.
+The Supabase schema ships as `supabase/migrations/` (profiles / friendships / calls / ice_candidates + the phone-auth RPCs), RLS is enabled everywhere, and the Security Advisor is clean. The launcher ships with the brand icon (legacy + adaptive), and the Supabase project config is baked into CI builds, so sign-up works out of the box; the in-app setup screen remains only as a fallback.
+
+GitHub Actions builds release APKs **split per ABI** (`arm64-v8a`, `armeabi-v7a`, `x86_64`) named `Sicnorp-<version>-<abi>.apk` with a `SHA256SUMS-android.txt`, and signs them with a stable release key stored in repository secrets, so updates install over previous versions.
 
 The "Full chaos console" expansion (all 17 meme buttons) is planned as separate steps — see the roadmap issue.
 

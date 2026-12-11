@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
 
 import '../../../core/deep_link.dart';
 import '../../../core/theme.dart';
 import '../../../domain/entities/friendship.dart';
 import '../../../domain/entities/profile.dart';
+import '../../../domain/repositories/auth_repository.dart';
 import '../../auth/bloc/auth_bloc.dart';
+import '../../auth/ui/account_sheet.dart';
 import '../../call/bloc/call_bloc.dart';
 import '../../sicnorp/ui/sicnorp_wheel.dart';
 import '../bloc/friends_bloc.dart';
@@ -24,17 +27,17 @@ class FriendsScreen extends StatelessWidget {
         title: const Text('Друзья'),
         actions: [
           IconButton(
+            tooltip: 'Аккаунт',
+            icon: const Icon(Icons.account_circle),
+            onPressed: () => showAccountSheet(context,
+                auth: GetIt.I<AuthRepository>()),
+          ),
+          IconButton(
             tooltip: 'Тест рулетки',
             icon: const Icon(Icons.casino),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const TestWheelScreen()),
             ),
-          ),
-          IconButton(
-            tooltip: 'Выйти',
-            icon: const Icon(Icons.logout),
-            onPressed: () =>
-                context.read<AuthBloc>().add(const AuthSignOutRequested()),
           ),
         ],
       ),
@@ -122,7 +125,7 @@ class _InviteCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '@${profile.username}',
+                    '@${profile.nickname}',
                     style: const TextStyle(
                         fontSize: 18, fontWeight: FontWeight.w700),
                   ),
@@ -201,11 +204,11 @@ class _FriendTile extends StatelessWidget {
         leading: CircleAvatar(
           backgroundColor: AppTheme.background,
           child: Text(
-            profile.username.isEmpty ? '?' : profile.username[0].toUpperCase(),
+            profile.nickname.isEmpty ? '?' : profile.nickname[0].toUpperCase(),
             style: const TextStyle(color: AppTheme.accent),
           ),
         ),
-        title: Text('@${profile.username}'),
+        title: Text('@${profile.nickname}'),
         subtitle: Text(
           profile.isOnline ? 'в сети' : 'не в сети',
           style: TextStyle(
@@ -232,7 +235,7 @@ class _RequestTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bloc = context.read<FriendsBloc>();
-    final name = profile == null ? 'Пользователь' : '@${profile!.username}';
+    final name = profile == null ? 'Пользователь' : '@${profile!.nickname}';
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(

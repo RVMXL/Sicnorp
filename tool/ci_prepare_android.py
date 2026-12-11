@@ -37,6 +37,11 @@ ANDROID_PERMISSIONS = (
     "android.permission.RECORD_AUDIO",
     "android.permission.MODIFY_AUDIO_SETTINGS",
     "android.permission.BLUETOOTH_CONNECT",
+    # Автоподстановка номера телефона при регистрации (аккаунт создаётся
+    # по номеру). READ_PHONE_STATE опасное право — запрашивается в рантайме;
+    # если не дано/не читается — номер вводится вручную.
+    "android.permission.READ_PHONE_STATE",
+    "android.permission.READ_PHONE_NUMBERS",
 )
 
 COMPILE_SDK = 36
@@ -340,6 +345,55 @@ def install_icons(root: Path) -> None:
     print(f"иконки установлены: {src} -> {dst}")
 
 
+# MainActivity с платформенным каналом sicnorp/sim: возвращает номер
+# с симки для автоподстановки при регистрации (Telegram-подход).
+# Право READ_PHONE_STATE запрашивается из Dart (permission_handler);
+# если номер не прочитался — экран регистрации работает в ручном режиме.
+MAIN_ACTIVITY_KT = """\
+package dev.rvmxl.sicnorp
+
+import android.content.Context
+import android.telephony.TelephonyManager
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+
+class MainActivity : FlutterActivity() {
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sicnorp/sim")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "line1Number") {
+                    try {
+                        val tm = getSystemService(Context.TELEPHONY_SERVICE)
+                            as TelephonyManager
+                        val number = try {
+                            tm.line1Number
+                        } catch (e: SecurityException) {
+                            null
+                        }
+                        result.success(number?.takeIf { it.isNotBlank() })
+                    } catch (e: Exception) {
+                        result.success(null)
+                    }
+                } else {
+                    result.notImplemented()
+                }
+            }
+    }
+}
+"""
+
+
+def install_main_activity(root: Path) -> None:
+    """Пишет MainActivity.kt с каналом sicnorp/sim (идемпотентно)."""
+    dst = root / "android" / "app" / "src" / "main" / "kotlin" / "dev" / "rvmxl" / "sicnorp" / "MainActivity.kt"
+    if not dst.parent.exists():
+        sys.exit(f"нет каталога MainActivity: {dst.parent}")
+    dst.write_text(MAIN_ACTIVITY_KT, encoding="utf-8")
+    print(f"MainActivity.kt с каналом sicnorp/sim записан: {dst}")
+
+
 def main() -> None:
     root = Path(__file__).resolve().parent.parent
 
@@ -352,6 +406,7 @@ def main() -> None:
 
     patch_gradle(root)
     install_icons(root)
+    install_main_activity(root)
 
     info_plist = root / "ios" / "Runner" / "Info.plist"
     if info_plist.exists():

@@ -9,6 +9,7 @@ import 'core/backend_config.dart';
 import 'core/deep_link.dart';
 import 'core/theme.dart';
 import 'features/auth/bloc/auth_bloc.dart';
+import 'features/auth/ui/incoming_code_listener.dart';
 import 'features/auth/ui/login_screen.dart';
 import 'features/auth/ui/setup_screen.dart';
 import 'features/call/bloc/call_bloc.dart';
@@ -17,6 +18,7 @@ import 'features/friends/bloc/friends_bloc.dart';
 import 'features/friends/ui/friends_screen.dart';
 import 'injection.dart';
 import 'domain/entities/profile.dart';
+import 'domain/repositories/auth_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -163,8 +165,12 @@ class _HomeShellState extends State<HomeShell> {
           create: (_) => getIt<CallBloc>(param1: widget.profile.id),
         ),
       ],
-      child: BlocBuilder<CallBloc, CallState>(
-        builder: (context, callState) {
+      // Слушаем коды входа: на этом устройстве аккаунт залогинен, и если
+      // кто-то входит по @нику с нового устройства — показываем код.
+      child: IncomingCodeListener(
+        auth: getIt<AuthRepository>(),
+        child: BlocBuilder<CallBloc, CallState>(
+          builder: (context, callState) {
           final state = callState;
           if (state is CallIncoming) {
             return IncomingCallScreen(state: state);
@@ -182,7 +188,8 @@ class _HomeShellState extends State<HomeShell> {
             return CallEndedScreen(state: state);
           }
           return const FriendsScreen();
-        },
+          },
+        ),
       ),
     );
   }

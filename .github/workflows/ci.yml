@@ -133,15 +133,35 @@ jobs:
             echo "OK: $apk is signed with the release key"
           done
 
+      # Имена с названием приложения и версией (как в FileAnvil):
+      # Sicnorp-0.3.0-arm64-v8a.apk и т.д. + SHA256SUMS-android.txt.
+      - name: Rename APKs with app name and make checksums
+        id: rename
+        run: |
+          VERSION="$(sed -n 's/^version:[[:space:]]*\([0-9][0-9.]*\).*/\1/p' pubspec.yaml | head -1)"
+          [ -n "$VERSION" ] || VERSION="0.3.0"
+          OUT="build/app/outputs/flutter-apk"
+          DEST="build/app/outputs/sicnorp"
+          mkdir -p "$DEST"
+          for apk in "$OUT"/app-*-release.apk; do
+            ABI="$(sed -n 's/^app-\(.*\)-release\.apk$/\1/p' "$(basename "$apk")")"
+            NEW="Sicnorp-${VERSION}-${ABI}.apk"
+            cp "$apk" "$DEST/$NEW"
+            echo "renamed: $(basename "$apk") -> $NEW"
+          done
+          ( cd "$DEST" && sha256sum Sicnorp-*.apk > SHA256SUMS-android.txt )
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          ls -la "$DEST"
+
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
           name: sicnorp-apk
-          path: build/app/outputs/flutter-apk/*-release.apk
+          path: build/app/outputs/sicnorp/*
           if-no-files-found: error
 
       - name: Attach APKs to release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: build/app/outputs/flutter-apk/*-release.apk
+          files: build/app/outputs/sicnorp/*

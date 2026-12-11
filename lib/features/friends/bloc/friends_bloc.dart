@@ -1,7 +1,5 @@
 import 'dart:async';
-import 'dart:convert';
 
-import 'package:crypto/crypto.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../domain/entities/friendship.dart';
@@ -9,8 +7,9 @@ import '../../../domain/entities/profile.dart';
 import '../../../domain/repositories/auth_repository.dart';
 import '../../../domain/repositories/friends_repository.dart';
 
-/// Как ищем друга: 3 способа из ТЗ, раздел 5.
-enum FriendAddMode { username, phoneHash, inviteToken }
+/// Как ищем друга: @никнейм или ссылка-приглашение.
+/// (Номер телефона скрыт и по нему друзей больше не ищем.)
+enum FriendAddMode { nickname, inviteToken }
 
 // ------------------------------------------------------------------ events
 
@@ -45,6 +44,13 @@ class RequestDeclined extends FriendsEvent {
 
 class FriendsErrorShown extends FriendsEvent {
   const FriendsErrorShown();
+}
+
+/// Профиль текущего пользователя обновился (сменился никнейм).
+class FriendsProfileUpdated extends FriendsEvent {
+  const FriendsProfileUpdated(this.profile);
+
+  final Profile profile;
 }
 
 class _FriendshipsChanged extends FriendsEvent {
@@ -106,6 +112,7 @@ class FriendsBloc extends Bloc<FriendsEvent, FriendsState> {
     on<RequestAccepted>(_onAccepted);
     on<RequestDeclined>(_onDeclined);
     on<FriendsErrorShown>(_onErrorShown);
+    on<FriendsProfileUpdated>(_onProfileUpdated);
     on<_FriendshipsChanged>(_onChanged);
 
     _sub = _repo
@@ -160,16 +167,25 @@ class FriendsBloc extends Bloc<FriendsEvent, FriendsState> {
     await _refresh(emit);
   }
 
+  Future<void> _onProfileUpdated(
+    FriendsProfileUpdated event,
+    Emitter<FriendsState> emit,
+  ) async {
+    emit(FriendsState(
+      profile: event.profile,
+      friends: state.friends,
+      requests: state.requests,
+      profiles: state.profiles,
+    ));
+  }
+
   Future<void> _onAdded(FriendAdded event, Emitter<FriendsState> emit) async {
     emit(state.copyWith(busy: true, clearError: true));
     try {
       Profile target;
       switch (event.mode) {
-        case FriendAddMode.username:
-          target = await _repo.findProfileByUsername(event.value);
-          break;
-        case FriendAddMode.phoneHash:
-          target = await _repo.findProfileByPhoneHash(_hashPhone(event.value));
+        case FriendAddMode.nickname:
+          target = await _repo.findProfileByNickname(event.value);
           break;
         case FriendAddMode.inviteToken:
           target = await _repo.findProfileByInviteToken(event.value);
@@ -204,12 +220,6 @@ class FriendsBloc extends Bloc<FriendsEvent, FriendsState> {
     Emitter<FriendsState> emit,
   ) async {
     emit(state.copyWith(clearError: true));
-  }
-
-  /// Сырой номер не хранится и не ищется — только SHA-256 (ТЗ, раздел 5).
-  String _hashPhone(String raw) {
-    final digits = raw.replaceAll(RegExp(r'[^\d+]'), '');
-    return sha256.convert(utf8.encode(digits)).toString();
   }
 
   String _readable(Object error) {

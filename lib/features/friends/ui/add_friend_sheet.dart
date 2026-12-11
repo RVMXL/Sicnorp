@@ -4,18 +4,16 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/theme.dart';
 import '../bloc/friends_bloc.dart';
 
-/// Нижний лист добавления друга: все 3 способа из ТЗ, раздел 5 —
-/// @никнейм, телефон (по хэшу), инвайт-токен.
+/// Нижний лист добавления друга: @никнейм или ссылка-приглашение.
+/// (Номер телефона скрыт — так номеру негде утечь.)
 Future<void> showAddFriendSheet(BuildContext context) {
-  FriendAddMode mode = FriendAddMode.username;
+  FriendAddMode mode = FriendAddMode.nickname;
   final controller = TextEditingController();
 
   String labelFor(FriendAddMode mode) {
     switch (mode) {
-      case FriendAddMode.username:
-        return 'Никнейм, например @siknorp_master';
-      case FriendAddMode.phoneHash:
-        return 'Телефон, например +79001234567';
+      case FriendAddMode.nickname:
+        return 'Никнейм, например @sicnorp_master';
       case FriendAddMode.inviteToken:
         return 'Инвайт-токен, например AB12CD34';
     }
@@ -51,8 +49,7 @@ Future<void> showAddFriendSheet(BuildContext context) {
                       ChoiceChip(
                         label: Text(
                           switch (m) {
-                            FriendAddMode.username => '@Ник',
-                            FriendAddMode.phoneHash => 'Телефон',
+                            FriendAddMode.nickname => '@Ник',
                             FriendAddMode.inviteToken => 'Инвайт',
                           },
                         ),

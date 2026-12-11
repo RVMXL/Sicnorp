@@ -37,3 +37,10 @@ key.properties
 *.jks
 *.keystore
 *.pem
+
+# Sandbox-only dirs (never publish)
+download/
+upload/
+work/
+skills/
+scripts/

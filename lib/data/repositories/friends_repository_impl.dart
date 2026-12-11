@@ -14,27 +14,15 @@ class FriendsRepositoryImpl implements FriendsRepository {
   String get _myId => _client.auth.currentUser?.id ?? '';
 
   @override
-  Future<Profile> findProfileByUsername(String username) async {
+  Future<Profile> findProfileByNickname(String nickname) async {
+    final nick = nickname.trim().replaceFirst('@', '');
     final rows = await _client
         .from('profiles')
         .select()
-        .ilike('username', username)
+        .ilike('nickname', nick)
         .limit(1);
     if (rows.isEmpty) {
-      throw StateError('Пользователь @$username не найден');
-    }
-    return Profile.fromMap(rows.first);
-  }
-
-  @override
-  Future<Profile> findProfileByPhoneHash(String phoneHash) async {
-    final rows = await _client
-        .from('profiles')
-        .select()
-        .eq('phone_hash', phoneHash)
-        .limit(1);
-    if (rows.isEmpty) {
-      throw StateError('По хэшу телефона никого не найдено');
+      throw StateError('Пользователь @$nick не найден');
     }
     return Profile.fromMap(rows.first);
   }

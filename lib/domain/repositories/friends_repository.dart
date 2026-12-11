@@ -1,12 +1,10 @@
 import '../entities/friendship.dart';
 import '../entities/profile.dart';
 
-/// Все 3 способа добавления друзей (ТЗ, раздел 5):
-/// @никнейм, хэш телефона, инвайт-токен.
+/// Способы добавления друзей: @никнейм и ссылка-приглашение.
+/// (Номер телефона скрыт сервером и по нему друзей не ищем.)
 abstract interface class FriendsRepository {
-  Future<Profile> findProfileByUsername(String username);
-
-  Future<Profile> findProfileByPhoneHash(String phoneHash);
+  Future<Profile> findProfileByNickname(String nickname);
 
   Future<Profile> findProfileByInviteToken(String inviteToken);
 

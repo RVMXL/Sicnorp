@@ -202,7 +202,7 @@ class CallBloc extends Bloc<CallEvent, CallState> {
     _rowSub = signaling.callUpdates.listen((call) => add(_CallRowUpdated(call)));
     try {
       final call = await signaling.startAsCaller(event.target.id);
-      emit(CallRingingOutgoing(call, targetName: '@${event.target.username}'));
+      emit(CallRingingOutgoing(call, targetName: '@${event.target.nickname}'));
     } catch (e) {
       await _disposeSignaling();
       emit(CallEnded(null, message: 'Не удалось позвонить: ${_readable(e)}'));
@@ -216,7 +216,7 @@ class CallBloc extends Bloc<CallEvent, CallState> {
     if (state is! CallIdle && state is! CallEnded) return;
     await _disposeSignaling();
     final caller = await _friends.profileById(event.call.callerId);
-    emit(CallIncoming(event.call, callerName: caller == null ? null : '@${caller.username}'));
+    emit(CallIncoming(event.call, callerName: caller == null ? null : '@${caller.nickname}'));
   }
 
   Future<void> _onAccepted(CallAccepted event, Emitter<CallState> emit) async {
@@ -371,7 +371,7 @@ class CallBloc extends Bloc<CallEvent, CallState> {
     _rowSub = signaling.callUpdates.listen((call) => add(_CallRowUpdated(call)));
     try {
       final call = await signaling.adoptChildCall(event.call);
-      emit(CallRingingOutgoing(call, targetName: callee == null ? 'случайный незнакомец' : '@${callee.username}'));
+      emit(CallRingingOutgoing(call, targetName: callee == null ? 'случайный незнакомец' : '@${callee.nickname}'));
     } catch (e) {
       await _disposeSignaling();
       emit(CallEnded(event.call, message: 'Рулетка не сработала: ${_readable(e)}'));

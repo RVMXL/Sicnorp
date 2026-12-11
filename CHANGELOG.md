@@ -5,6 +5,28 @@ English | [Русский](CHANGELOG.ru.md)
 All notable changes to the **Sicnorp** application are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows [SemVer](https://semver.org/).
 
+## [0.3.0] — 2026-12-11
+
+### Changed
+
+- **Authorization reworked the Telegram way.** An account is now created automatically from a phone number: enter the number (prefilled from the SIM when possible) and pick a @nickname — no email, no password, no confirmation letter. The phone number is stored only in Supabase Auth and is never exposed through the API; the public identity is the unique @nickname.
+- **Login by @nickname with a code on the account's device.** From a new device, enter the @nickname: a 6-digit code appears **in the app on the device where the account is already signed in** (the one with the SIM), delivered over Supabase Realtime — no SMS provider, works on the free plan. Codes expire in 5 minutes, are single-use, and rate-limited.
+- Email is now optional and used **only for account recovery** (one-time code via the built-in Supabase mailer), attached from the new Account sheet.
+- Friends are found by @nickname or invite link; phone-hash search is gone (the number is hidden now).
+- New Account sheet: change @nickname, attach a recovery email, sign out. Incoming login codes show as dialogs on the account's device (also drained at startup if the app was closed).
+
+### Fixed
+
+- **The actual root cause of "sign-up/sign-in does not work" is closed at the database level.** GoTrue scans `auth.users` rows into Go structs; rows inserted via SQL with `NULL` in `confirmation_token` / `recovery_token` / `email_change_token_new` / `email_change` (these columns have no DEFAULT) made GoTrue return 500 "Database error querying schema" for **every request touching those rows** — sign-in, admin user list, everything. Migration `0004_phone_auth.sql` backfills those columns to `''` and the new auth RPCs always write empty strings.
+- Supabase Security Advisor alerts are cleared: the junk `_migration_0001..0003` tables (RLS disabled, full `anon` access) are dropped, all tables have RLS, and policies use `(select auth.uid())` (fixes the "Auth RLS Initialization Plan" performance warnings).
+
+### Added
+
+- APK artifacts are named after the app: `Sicnorp-<version>-<abi>.apk` plus `SHA256SUMS-android.txt` attached to releases.
+- The phone number field is auto-filled from the SIM card (runtime `READ_PHONE_STATE`/`READ_PHONE_NUMBERS` permission; falls back to manual entry).
+
+[0.3.0]: https://github.com/RVMXL/Sicnorp/releases/tag/v0.3.0
+
 ## [0.2.2] — 2026-12-11
 
 ### Fixed

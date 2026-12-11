@@ -17,29 +17,88 @@ class AuthCheckRequested extends AuthEvent {
   const AuthCheckRequested();
 }
 
-class AuthSignInRequested extends AuthEvent {
-  const AuthSignInRequested({required this.email, required this.password});
-
-  final String email;
-  final String password;
-
-  @override
-  List<Object?> get props => [email, password];
-}
-
-class AuthSignUpRequested extends AuthEvent {
-  const AuthSignUpRequested({
-    required this.email,
-    required this.password,
-    required this.username,
+/// Регистрация: аккаунт создаётся автоматически по номеру телефона.
+class AuthRegisterRequested extends AuthEvent {
+  const AuthRegisterRequested({
+    required this.phone,
+    required this.nickname,
+    this.displayName,
+    required this.deviceName,
   });
 
-  final String email;
-  final String password;
-  final String username;
+  final String phone;
+  final String nickname;
+  final String? displayName;
+  final String deviceName;
 
   @override
-  List<Object?> get props => [email, password, username];
+  List<Object?> get props => [phone, nickname, displayName, deviceName];
+}
+
+/// Вход на устройстве, где аккаунт уже залогинен (симка вставлена).
+class AuthStoredCredentialsSignInRequested extends AuthEvent {
+  const AuthStoredCredentialsSignInRequested();
+}
+
+/// Запрос входа по @нику с нового устройства.
+class AuthLoginByNicknameRequested extends AuthEvent {
+  const AuthLoginByNicknameRequested({
+    required this.nickname,
+    required this.deviceName,
+  });
+
+  final String nickname;
+  final String deviceName;
+
+  @override
+  List<Object?> get props => [nickname, deviceName];
+}
+
+/// Подтверждение кода, показанного на устройстве аккаунта.
+class AuthConfirmLoginCode extends AuthEvent {
+  const AuthConfirmLoginCode({
+    required this.nickname,
+    required this.code,
+    required this.deviceName,
+  });
+
+  final String nickname;
+  final String code;
+  final String deviceName;
+
+  @override
+  List<Object?> get props => [nickname, code, deviceName];
+}
+
+/// Восстановление по почте: отправить код.
+class AuthRecoveryEmailRequested extends AuthEvent {
+  const AuthRecoveryEmailRequested(this.email);
+
+  final String email;
+
+  @override
+  List<Object?> get props => [email];
+}
+
+/// Восстановление по почте: проверить код.
+class AuthRecoveryEmailVerified extends AuthEvent {
+  const AuthRecoveryEmailVerified({required this.email, required this.code});
+
+  final String email;
+  final String code;
+
+  @override
+  List<Object?> get props => [email, code];
+}
+
+/// Профиль обновлён (например, сменился никнейм в настройках).
+class AuthProfileUpdated extends AuthEvent {
+  const AuthProfileUpdated(this.profile);
+
+  final Profile profile;
+
+  @override
+  List<Object?> get props => [profile];
 }
 
 class AuthSignOutRequested extends AuthEvent {
@@ -92,13 +151,45 @@ class Unauthenticated extends AuthState {
   List<Object?> get props => [error];
 }
 
+/// Код входа отправлен на устройство аккаунта — ждём ввода.
+class AuthAwaitingLoginCode extends AuthState {
+  const AuthAwaitingLoginCode({
+    required this.nickname,
+    required this.deviceName,
+    this.error,
+  });
+
+  final String nickname;
+  final String deviceName;
+  final String? error;
+
+  @override
+  List<Object?> get props => [nickname, deviceName, error];
+}
+
+/// Код восстановления отправлен на почту — ждём ввода.
+class AuthAwaitingEmailCode extends AuthState {
+  const AuthAwaitingEmailCode({required this.email, this.error});
+
+  final String email;
+  final String? error;
+
+  @override
+  List<Object?> get props => [email, error];
+}
+
 // -------------------------------------------------------------------- bloc
 
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   AuthBloc(this._auth) : super(const AuthUnknown()) {
     on<AuthCheckRequested>(_onCheck);
-    on<AuthSignInRequested>(_onSignIn);
-    on<AuthSignUpRequested>(_onSignUp);
+    on<AuthRegisterRequested>(_onRegister);
+    on<AuthStoredCredentialsSignInRequested>(_onStoredSignIn);
+    on<AuthLoginByNicknameRequested>(_onLoginByNickname);
+    on<AuthConfirmLoginCode>(_onConfirmLoginCode);
+    on<AuthRecoveryEmailRequested>(_onRecoveryEmail);
+    on<AuthRecoveryEmailVerified>(_onRecoveryVerified);
+    on<AuthProfileUpdated>(_onProfileUpdated);
     on<AuthSignOutRequested>(_onSignOut);
     on<AuthRouletteReadyChanged>(_onRouletteReadyChanged);
   }
@@ -111,55 +202,147 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     emit(const AuthLoading());
     try {
-      final profile = await _auth.refreshProfile();
-      await _auth.setOnline(true);
-      emit(Authenticated(profile));
-    } catch (_) {
-      emit(const Unauthenticated());
-    }
-  }
-
-  Future<void> _onSignIn(
-    AuthSignInRequested event,
-    Emitter<AuthState> emit,
-  ) async {
-    emit(const AuthLoading());
-    try {
-      final profile = await _auth.signIn(
-        email: event.email,
-        password: event.password,
-      );
-      await _auth.setOnline(true);
-      emit(Authenticated(profile));
-    } catch (e) {
-      emit(Unauthenticated(error: _readable(e)));
-    }
-  }
-
-  Future<void> _onSignUp(
-    AuthSignUpRequested event,
-    Emitter<AuthState> emit,
-  ) async {
-    emit(const AuthLoading());
-    try {
-      final profile = await _auth.signUp(
-        email: event.email,
-        password: event.password,
-        username: event.username,
-      );
-      // Сессии нет — в проекте Supabase включено подтверждение email.
-      if (profile == null) {
-        emit(const Unauthenticated(
-          error: 'Аккаунт создан. Подтвердите email по ссылке из письма, '
-              'затем войдите.',
-        ));
+      // 1) Живая сессия Supabase (restored) — устройство с симкой.
+      final restored = await _auth.restoreSession();
+      if (restored != null) {
+        await _auth.setOnline(true);
+        emit(Authenticated(restored));
         return;
       }
+      // 2) Есть сохранённые учётные данные — тихий вход.
+      if (_auth.storedCredentials != null) {
+        final profile = await _auth.signInWithStoredCredentials();
+        await _auth.setOnline(true);
+        emit(Authenticated(profile));
+        return;
+      }
+      emit(const Unauthenticated());
+    } catch (e) {
+      emit(Unauthenticated(error: _readable(e)));
+    }
+  }
+
+  Future<void> _onRegister(
+    AuthRegisterRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    emit(const AuthLoading());
+    try {
+      final profile = await _auth.registerByPhone(
+        phone: event.phone,
+        nickname: event.nickname,
+        displayName: event.displayName?.trim().isEmpty == true
+            ? null
+            : event.displayName?.trim(),
+        deviceName: event.deviceName,
+      );
       await _auth.setOnline(true);
       emit(Authenticated(profile));
     } catch (e) {
       emit(Unauthenticated(error: _readable(e)));
     }
+  }
+
+  Future<void> _onStoredSignIn(
+    AuthStoredCredentialsSignInRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    emit(const AuthLoading());
+    try {
+      final profile = await _auth.signInWithStoredCredentials();
+      await _auth.setOnline(true);
+      emit(Authenticated(profile));
+    } catch (e) {
+      emit(Unauthenticated(error: _readable(e)));
+    }
+  }
+
+  Future<void> _onLoginByNickname(
+    AuthLoginByNicknameRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    emit(const AuthLoading());
+    try {
+      await _auth.requestLoginByNickname(
+        nickname: event.nickname,
+        deviceName: event.deviceName,
+      );
+      emit(AuthAwaitingLoginCode(
+        nickname: event.nickname,
+        deviceName: event.deviceName,
+      ));
+    } catch (e) {
+      emit(Unauthenticated(error: _readable(e)));
+    }
+  }
+
+  Future<void> _onConfirmLoginCode(
+    AuthConfirmLoginCode event,
+    Emitter<AuthState> emit,
+  ) async {
+    final waiting = state is AuthAwaitingLoginCode
+        ? state as AuthAwaitingLoginCode
+        : AuthAwaitingLoginCode(
+            nickname: event.nickname, deviceName: event.deviceName);
+    emit(AuthAwaitingLoginCode(
+      nickname: waiting.nickname,
+      deviceName: waiting.deviceName,
+    ));
+    try {
+      final profile = await _auth.confirmLoginByNickname(
+        nickname: event.nickname,
+        code: event.code,
+        deviceName: event.deviceName,
+      );
+      await _auth.setOnline(true);
+      emit(Authenticated(profile));
+    } catch (e) {
+      emit(AuthAwaitingLoginCode(
+        nickname: waiting.nickname,
+        deviceName: waiting.deviceName,
+        error: _readable(e),
+      ));
+    }
+  }
+
+  Future<void> _onRecoveryEmail(
+    AuthRecoveryEmailRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    emit(const AuthLoading());
+    try {
+      await _auth.sendRecoveryEmail(event.email);
+      emit(AuthAwaitingEmailCode(email: event.email));
+    } catch (e) {
+      emit(Unauthenticated(error: _readable(e)));
+    }
+  }
+
+  Future<void> _onRecoveryVerified(
+    AuthRecoveryEmailVerified event,
+    Emitter<AuthState> emit,
+  ) async {
+    emit(const AuthLoading());
+    try {
+      final profile = await _auth.verifyRecoveryEmail(
+        email: event.email,
+        code: event.code,
+      );
+      await _auth.setOnline(true);
+      emit(Authenticated(profile));
+    } catch (e) {
+      emit(AuthAwaitingEmailCode(
+        email: event.email,
+        error: _readable(e),
+      ));
+    }
+  }
+
+  void _onProfileUpdated(
+    AuthProfileUpdated event,
+    Emitter<AuthState> emit,
+  ) {
+    emit(Authenticated(event.profile));
   }
 
   Future<void> _onSignOut(
@@ -192,8 +375,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
-  /// Человекочитаемые тексты вместо сырых исключений Supabase/сети —
-  /// иначе «регистрация не работает» невозможно диагностировать.
+  /// Человекочитаемые тексты вместо сырых ошибок Supabase/сети и кодов
+  /// `sicnorp:*` из RPC.
   String _readable(Object error) {
     final text = error.toString();
     final message = text.replaceFirst(
@@ -202,22 +385,37 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
     final t = message.toLowerCase();
 
+    const codes = {
+      'sicnorp:bad_phone': 'Некорректный номер телефона. Пример: +79001234567.',
+      'sicnorp:phone_taken': 'Аккаунт с этим номером уже создан. Войдите по '
+          '@нику — код придёт на устройство с симкой.',
+      'sicnorp:bad_nickname': 'Никнейм: 3–20 символов, латиница, цифры и «_».',
+      'sicnorp:nickname_taken': 'Этот @ник уже занят — придумайте другой.',
+      'sicnorp:nickname_not_found': 'Пользователь с таким @ником не найден.',
+      'sicnorp:bad_code': 'Неверный или просроченный код. Запросите новый.',
+      'sicnorp:too_many_requests': 'Слишком часто. Подождите минуту и '
+          'попробуйте снова.',
+      'sicnorp:bad_email': 'Некорректный адрес почты.',
+      'sicnorp:email_taken': 'Эта почта уже привязана к другому аккаунту.',
+      'sicnorp:not_authenticated': 'Нужно войти в аккаунт.',
+    };
+    for (final entry in codes.entries) {
+      if (message.contains(entry.key)) return entry.value;
+    }
+
     if (t.contains('email not confirmed')) {
-      return 'Подтвердите email по ссылке из письма, затем войдите.';
+      return 'Почта не подтверждена. Используйте вход по одноразовому коду '
+          'из письма.';
     }
-    if (t.contains('invalid login credentials')) {
-      return 'Неверный email или пароль.';
+    if (t.contains('invalid login credentials') ||
+        t.contains('invalid_credentials')) {
+      return 'Вход не выполнен: неверные данные.';
     }
-    if (t.contains('user already registered') ||
-        t.contains('already been registered')) {
-      return 'Пользователь с таким email уже зарегистрирован.';
+    if (t.contains('signups not allowed') || t.contains('disable_signup')) {
+      return 'Регистрация недоступна на сервере.';
     }
-    if (t.contains('password should be at least') ||
-        t.contains('weak password')) {
-      return 'Пароль слишком короткий: минимум 6 символов.';
-    }
-    if (t.contains('unable to validate email') || t.contains('invalid email')) {
-      return 'Некорректный email.';
+    if (t.contains('over_email_send_rate_limit') || t.contains('429')) {
+      return 'Слишком часто. Подождите несколько минут и попробуйте снова.';
     }
     if (t.contains('42p01') ||
         (t.contains('relation') && t.contains('does not exist'))) {
