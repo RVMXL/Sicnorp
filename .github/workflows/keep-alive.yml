@@ -12,13 +12,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Ping Supabase REST API
+        # Пингуем реальный запрос к БД: RPC get_random_excuse работает
+        # под publishable-ключом и защищён RLS. Корень /rest/v1/ не годится:
+        # на новых ключах (sb_publishable_*) он требует secret key и всегда
+        # отдаёт 401.
         run: |
-          status=$(curl -s -o /dev/null -w "%{http_code}" \
+          status=$(curl -s -o /tmp/ping.json -w "%{http_code}" \
+            -X POST \
             -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
             -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}" \
-            "${{ secrets.SUPABASE_URL }}/rest/v1/")
-          
+            -H "Content-Type: application/json" \
+            -d '{}' \
+            "${{ secrets.SUPABASE_URL }}/rest/v1/rpc/get_random_excuse")
+
           echo "HTTP Response Status: $status"
+          head -c 200 /tmp/ping.json; echo
           if [ "$status" -ge 400 ]; then
             echo "Ошибка: база недоступна или спит"
             exit 1
