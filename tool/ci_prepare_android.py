@@ -248,56 +248,70 @@ SIGNING_CONFIG_GROOVY = """\
 
 
 def _patch_signing(root: Path) -> None:
-    for name in ("build.gradle.kts", "build.gradle"):
+    """Подключает release-подпись в android/app/build.gradle(.kts).
+
+    ВАЖНО: замена строки signingConfig обязана сработать — тихий no-op
+    дал бы debug-подпись релиза (так уже случилось в v0.2.0: шаблон
+    Flutter 3.27.4 пишет `signingConfig = signingConfigs.debug`, а не
+    `signingConfig signingConfigs.debug`). Поэтому во всех критичных
+    местах — sys.exit при отсутствии совпадения.
+    """
+    for name in ("build.gradle", "build.gradle.kts"):
         app_gradle = root / "android" / "app" / name
         if not app_gradle.exists():
             continue
+        is_kts = name.endswith(".kts")
         text = app_gradle.read_text(encoding="utf-8")
 
         if "sicnorpRelease" in text:
             print(f"{app_gradle}: release-подпись уже настроена")
             return
 
-        if name.endswith(".kts"):
-            # Свойства кейстора — перед android { ... }.
-            text = text.replace(
-                "android {", SIGNING_PROPS_KTS + "android {", 1
-            )
-            # signingConfigs — сразу после строки ndkVersion.
-            text, n = re.subn(
-                r"(ndkVersion\s*=\s*.*\n)",
-                r"\1\n" + SIGNING_CONFIG_KTS,
-                text,
-                count=1,
-            )
-            if n == 0:
-                sys.exit(f"Не найден ndkVersion в {app_gradle}")
+        # 1) Свойства кейстора — перед android { ... }.
+        props = SIGNING_PROPS_KTS if is_kts else SIGNING_PROPS_GROOVY
+        if "android {" not in text:
+            sys.exit(f"Не найден блок android {{ в {app_gradle}")
+        text = text.replace("android {", props + "android {", 1)
 
-            text = text.replace(
-                'signingConfig = signingConfigs.getByName("debug")',
+        # 2) Блок signingConfigs — сразу после строки ndkVersion
+        #    (kts: ndkVersion = flutter.ndkVersion; старый groovy:
+        #    ndkVersion flutter.ndkVersion).
+        sign_cfg = SIGNING_CONFIG_KTS if is_kts else SIGNING_CONFIG_GROOVY
+        text, n = re.subn(
+            r"(ndkVersion[=\s]+flutter\.ndkVersion[^\n]*\n)",
+            r"\1\n" + sign_cfg,
+            text,
+            count=1,
+        )
+        if n == 0:
+            sys.exit(f"Не найден ndkVersion в {app_gradle}")
+
+        # 3) release-сборка подписывается нашим ключом, если он есть,
+        #    иначе остаётся debug-подпись шаблона. Варианты шаблонов:
+        #    kts/новый groovy: signingConfig = signingConfigs.debug
+        #    kts:              signingConfig = signingConfigs.getByName("debug")
+        #    старый groovy:    signingConfig signingConfigs.debug
+        if is_kts:
+            replacement = (
                 "signingConfig = if (sicnorpKeystoreFile.exists()) { "
                 'signingConfigs.getByName("sicnorpRelease") } else { '
-                'signingConfigs.getByName("debug") }',
-                1,
+                'signingConfigs.getByName("debug") }'
             )
-        else:  # Groovy-вариант шаблона
-            text = text.replace(
-                "android {", SIGNING_PROPS_GROOVY + "android {", 1
-            )
-            text, n = re.subn(
-                r"(ndkVersion\s+.*\n)",
-                r"\1\n" + SIGNING_CONFIG_GROOVY,
-                text,
-                count=1,
-            )
-            if n == 0:
-                sys.exit(f"Не найден ndkVersion в {app_gradle}")
-
-            text = text.replace(
-                "signingConfig signingConfigs.debug",
+        else:
+            replacement = (
                 "signingConfig sicnorpKeystoreFile.exists() "
-                "? signingConfigs.sicnorpRelease : signingConfigs.debug",
-                1,
+                "? signingConfigs.sicnorpRelease : signingConfigs.debug"
+            )
+        pattern = (
+            r"signingConfig\s*=\s*signingConfigs\.getByName\(\s*[\"']debug[\"']\s*\)"
+            r"|signingConfig\s*=\s*signingConfigs\.debug"
+            r"|signingConfig\s+signingConfigs\.debug"
+        )
+        text, n = re.subn(pattern, replacement, text, count=1)
+        if n == 0:
+            sys.exit(
+                f"Не удалось заменить debug signingConfig в {app_gradle} — "
+                "проверьте шаблон Flutter"
             )
 
         app_gradle.write_text(text, encoding="utf-8")

@@ -69,6 +69,7 @@ jobs:
       # Стабильный ключ подписи из секретов: обновления встают поверх
       # предыдущих версий. Без секретов APK подписывается debug-ключом.
       - name: Restore signing keystore
+        id: keystore
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
@@ -83,8 +84,10 @@ jobs:
               echo "keyAlias=$ANDROID_KEY_ALIAS"
               echo "keyPassword=$ANDROID_KEY_PASSWORD"
             } > android/key.properties
+            echo "restored=true" >> "$GITHUB_OUTPUT"
             echo "Keystore restored: APKs are signed with the stable release key."
           else
+            echo "restored=false" >> "$GITHUB_OUTPUT"
             echo "ANDROID_KEYSTORE_BASE64 is not set - APKs get an ephemeral debug signature."
           fi
 
@@ -111,6 +114,24 @@ jobs:
       # Отдельный APK под каждый ABI: втрое-вчетверо меньше универсального.
       - name: Build APKs (split per ABI)
         run: flutter build apk --release --split-per-abi ${{ steps.config.outputs.defines }}
+
+      # Страховка после инцидента v0.2.0: убеждаемся, что APK подписан
+      # именно release-ключом Sicnorp, а не debug-ключом раннера.
+      - name: Verify APKs are signed with the release key
+        if: steps.keystore.outputs.restored == 'true'
+        run: |
+          APKSIGNER="$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)"
+          for apk in build/app/outputs/flutter-apk/*-release.apk; do
+            if [ -n "$APKSIGNER" ]; then
+              "$APKSIGNER" verify --print-certs "$apk" > /tmp/certs.txt
+              grep "Signer #1 certificate DN" /tmp/certs.txt | head -1
+              grep -q "CN=Sicnorp" /tmp/certs.txt || { echo "ERROR: $apk is NOT signed with the Sicnorp release key"; exit 1; }
+            else
+              if grep -qa "Android Debug" "$apk"; then echo "ERROR: $apk is debug-signed"; exit 1; fi
+              grep -qa "RVMXL" "$apk" || { echo "ERROR: $apk has no Sicnorp release cert"; exit 1; }
+            fi
+            echo "OK: $apk is signed with the release key"
+          done
 
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4

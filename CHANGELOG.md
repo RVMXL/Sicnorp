@@ -5,6 +5,15 @@ English | [Русский](CHANGELOG.ru.md)
 All notable changes to the **Sicnorp** application are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows [SemVer](https://semver.org/).
 
+## [0.2.1] — 2026-12-11
+
+### Fixed
+
+- Release APKs are now **actually signed with the stable release key**: the signing patch silently missed the Flutter 3.27.4 template line (`signingConfig = signingConfigs.debug` instead of the older `signingConfig signingConfigs.debug`), so the pulled v0.2.0 artifacts came out debug-signed while CI reported success. Install 0.2.1 as a fresh install (over v0.1.0 or clean).
+- The signing script now fails loudly if the debug signing line cannot be replaced, and CI verifies every release APK certificate (`apksigner`) before attaching it to a release.
+
+[0.2.1]: https://github.com/RVMXL/Sicnorp/releases/tag/v0.2.1
+
 ## [0.2.0] — 2026-12-11
 
 ### Fixed
@@ -16,7 +25,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - Release APKs are split per ABI (`arm64-v8a`, `armeabi-v7a`, `x86_64`) — each file is several times smaller than the former universal APK.
-- Release APKs are signed with a stable key stored in repository secrets, so updates install over previous versions (v0.1.0 artifacts were signed per-run; one clean reinstall is required when switching to 0.2.0).
 - Supabase config can be baked in at build time via the new `SUPABASE_URL` / `SUPABASE_ANON_KEY` repository secrets.
 
 [0.2.0]: https://github.com/RVMXL/Sicnorp/releases/tag/v0.2.0
