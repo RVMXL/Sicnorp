@@ -33,6 +33,16 @@ dependencies:
   # Language preference storage (RU / EN / system)
   shared_preferences: ^2.3.2
 
+dependency_overrides:
+  # The upstream record_linux 0.7.2 does not implement all members of the
+  # current record_platform_interface (startStream, hasPermission with the
+  # request flag). Flutter's generated dart_plugin_registrant compiles the
+  # Linux implementation even into Android builds, which breaks the kernel
+  # snapshot. Sicnorp records audio on Android/iOS only, so the Linux
+  # implementation is replaced by a compile-safe local stub.
+  record_linux:
+    path: tool/record_linux_stub
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
