@@ -1,47 +1,37 @@
-import '../entities/call.dart';
+import '../entities/call_flow.dart';
+import '../entities/mock_friend.dart';
 
-/// Сигналинг звонков (ТЗ, раздел 6): SDP — в колонках строки `calls`,
-/// ICE-кандидаты — в таблице `ice_candidates` (Supabase Realtime).
+/// Сервис звонков.
+///
+/// В офлайн-демо его реализует [MockCallService]: симулятор входящего
+/// вызова (рингтон + вибрация + голос мок-актёра). Форкнувшие подменяют
+/// его на реальный WebRTC-сервис, не трогая UI и BLoC.
 abstract interface class CallsRepository {
-  Future<Call> placeCall({
-    required String callerId,
-    required String calleeId,
-    required String offerSdp,
-  });
+  /// Состояния звонка для CallBloc.
+  Stream<CallFlow> get flow;
 
-  /// Дочерний звонок сценария 5 уже существует — звонящий прикладывает offer.
-  Future<Call> attachOffer(String callId, String offerSdp);
+  /// Текущее состояние.
+  CallFlow get current;
 
-  Future<Call> getCall(String callId);
+  /// Запустить симуляцию входящего звонка от мок-контакта.
+  Future<void> simulateIncomingCall(MockFriend from);
 
-  Future<Call> updateStatus(
-    String callId,
-    CallStatus status, {
-    String? excuseText,
-  });
+  /// Ответить на входящий.
+  Future<void> accept();
 
-  Future<Call> submitAnswer(String callId, String answerSdp);
+  /// Отклонить входящий.
+  Future<void> decline();
 
-  /// Входящие звонки для указанного вызываемого.
-  Stream<Call> watchIncomingCalls(String calleeId);
+  /// Завершить активный разговор.
+  Future<void> hangUp();
 
-  /// Дочерние звонки сценария 5 (перенаправление) для звонящего.
-  Stream<Call> watchRedirectedChild(String callerId);
+  /// Вернуться в idle после экрана завершения.
+  Future<void> reset();
 
-  /// Обновления строки конкретного звонка (статус, answer, redirect).
-  Stream<Call> watchCall(String callId);
+  /// Пауза/возобновление рингтона (экран демонстрации эффекта поверх
+  /// входящего звонка).
+  Future<void> setRingtonePaused(bool paused);
 
-  Future<List<Map<String, dynamic>>> getIceCandidates(String callId, String myId);
-
-  Stream<Map<String, dynamic>> watchIceCandidates(String callId, String myId);
-
-  Future<void> sendIceCandidate({
-    required String callId,
-    required String senderId,
-    required Map<String, dynamic> candidate,
-  });
-
-  /// Сценарий 5: RPC redirect_call_to_random_user(call_id).
-  /// Возвращает id нового звонка или null, если пул пуст.
-  Future<String?> redirectToRandomUser(String callId);
+  /// Освободить ресурсы (игроки, таймеры).
+  Future<void> dispose();
 }

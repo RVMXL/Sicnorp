@@ -1,34 +1,58 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:sicnorp/domain/entities/sicnorp_scenario.dart';
-import 'package:sicnorp/features/sicnorp/ui/sicnorp_wheel.dart';
+import 'package:sicnorp/injection.dart';
+import 'package:sicnorp/l10n/app_l10n.dart';
+import 'package:sicnorp/main.dart';
 
-/// Дымовой тест рулетки «Сыклонить» (ТЗ, раздел 9, шаг 3).
-/// Файл должен существовать в репозитории: иначе `flutter create .`
-/// сгенерирует свой widget_test.dart, ссылающийся на несуществующий MyApp.
+/// Дымовой тест офлайн-демо: приложение сразу показывает список
+/// мок-контактов — без регистрации, входа и экрана настройки бэкенда.
 void main() {
-  testWidgets('SicnorpWheel крутится и возвращает один из 5 сценариев',
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    getIt.reset();
+  });
+
+  testWidgets('SicnorpApp стартует прямо со списком друзей',
       (tester) async {
-    SicnorpScenario? result;
+    TestWidgetsFlutterBinding.ensureInitialized();
+    await tester.binding.setSurfaceSize(const Size(800, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await configureDependencies();
+    getIt<LocaleCubit>().restore();
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: Center(
-            child: SicnorpWheel(onResult: (scenario) => result = scenario),
-          ),
-        ),
-      ),
-    );
+    await tester.pumpWidget(const SicnorpApp());
+    await tester.pumpAndSettle();
 
-    // Анимация только началась — результата ещё нет.
-    await tester.pump();
-    expect(result, isNull);
+    // 6 мок-контактов на главном экране.
+    expect(find.byType(ListTile), findsNWidgets(6));
 
-    // Длительность анимации рулетки — 2200 мс, даём чуть больше.
-    await tester.pump(const Duration(milliseconds: 2400));
-    expect(result, isNotNull);
-    expect(SicnorpScenario.values, contains(result));
+    // Плашка офлайн-режима на месте.
+    expect(find.text('OFFLINE DEMO'), findsOneWidget);
+  });
+
+  testWidgets('локализация: переключатель RU/EN меняет список друзей',
+      (tester) async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    await tester.binding.setSurfaceSize(const Size(800, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await configureDependencies();
+    final localeCubit = getIt<LocaleCubit>()..restore();
+
+    await tester.pumpWidget(const SicnorpApp());
+    await tester.pumpAndSettle();
+
+    await localeCubit.set(AppLocale.ru);
+    await tester.pumpAndSettle();
+    expect(find.text('Друзья'), findsOneWidget);
+    expect(find.text('Мама'), findsOneWidget);
+    expect(find.text('Военкомат'), findsOneWidget);
+
+    await localeCubit.set(AppLocale.en);
+    await tester.pumpAndSettle();
+    expect(find.text('Friends'), findsOneWidget);
+    expect(find.text('Mom'), findsOneWidget);
+    expect(find.text('Draft Office'), findsOneWidget);
   });
 }

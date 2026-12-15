@@ -11,14 +11,14 @@
 
 ## 1. Concept
 
-**Sicnorp** is a concept humorous VoIP calling app (an analog of Telegram calls) for iOS and Android. The key gimmick: on the incoming call screen, besides the standard Accept and Decline buttons, there is a central **"Syklonit" (Sicnorp)** button that rolls a roulette of 5 absurd excuse scenarios. Neither the caller nor the callee knows which scenario will fire.
+**Sicnorp** is a concept humorous VoIP calling app (an analog of Telegram calls) for iOS and Android. The key gimmick: on the incoming call screen, besides the standard Accept and Decline buttons, there is a central **"Sicnorp"** button that rolls a roulette of 5 absurd excuse scenarios. Neither the caller nor the callee knows which scenario will fire.
 
 Terms:
 
 | Term | Meaning |
 | --- | --- |
-| "Syklonit" (Sicnorp) | The central button of the incoming call screen and the mechanic of the same name; the app's title |
-| Roulette | A random pick of one of the 5 scenarios when "Syklonit" is pressed |
+| "Sicnorp" | The central button of the incoming call screen and the mechanic of the same name; the app's title |
+| Roulette | A random pick of one of the 5 scenarios when "Sicnorp" is pressed |
 | Excuse scenario | One of the 5 modes of handling an incoming call (section 7) |
 
 ## 2. Goals and scope
@@ -64,13 +64,13 @@ Requests and confirmed friends across all three methods are tracked in the `frie
 
 ## 6. Call flow and signaling
 
-* A regular call goes through the statuses `ringing → active → ended`; the "Syklonit" scenarios add the `sicnorp_ghost` and `sicnorp_roulette` statuses (the `calls` table).
+* A regular call goes through the statuses `ringing → active → ended`; the "Sicnorp" scenarios add the `sicnorp_ghost` and `sicnorp_roulette` statuses (the `calls` table).
 * WebRTC ICE candidates are exchanged via the `ice_candidates` table with Supabase Realtime enabled; the SDP/ICE exchange itself is basic, via Supabase Realtime.
 * The user is identified by Supabase Auth; the online status is the `profiles.is_online` flag.
 
 ## 7. Core mechanic: the 5-scenario roulette
 
-Pressing **"Syklonit"** randomly activates one of the 5 scenarios:
+Pressing **"Sicnorp"** randomly activates one of the 5 scenarios:
 
 | # | Scenario | What the caller perceives | What happens technically |
 | --- | --- | --- | --- |
@@ -105,8 +105,8 @@ Dark theme in the style of Telegram Calls. Screens:
 | --- | --- |
 | Sign-in | Sign-in via Supabase Auth |
 | Friends | Search and adding via all 3 methods (including generating your own invite link), the friends list, requests |
-| Incoming call | Three buttons: Accept, Decline, the central "Syklonit" |
-| Roulette | The roulette animation when "Syklonit" is pressed; the debug "Test roulette" button to run a scenario without an incoming call |
+| Incoming call | Three buttons: Accept, Decline, the central "Sicnorp" |
+| Roulette | The roulette animation when "Sicnorp" is pressed; the debug "Test roulette" button to run a scenario without an incoming call |
 
 ## 10. Development plan (strictly by sprints)
 
@@ -126,9 +126,9 @@ Implement `SicnorpAudioInjector` (substituting the WebRTC audio stream with stat
 
 ### Step 3 — Interface
 
-Flutter UI: the friends screen, the incoming call screen with three buttons, the roulette animation on the "Syklonit" press, and the "Test roulette" button.
+Flutter UI: the friends screen, the incoming call screen with three buttons, the roulette animation on the "Sicnorp" press, and the "Test roulette" button.
 
-**Acceptance criteria:** the full cycle "call → Syklonit → random scenario" works on iOS and Android; the interface matches the dark Telegram Calls style.
+**Acceptance criteria:** the full cycle "call → Sicnorp → random scenario" works on iOS and Android; the interface matches the dark Telegram Calls style.
 
 ## 11. Beyond v1.0
 

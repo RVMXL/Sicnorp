@@ -5,15 +5,25 @@ import 'package:flutter/material.dart';
 import '../../../core/theme.dart';
 import '../../../domain/entities/sicnorp_scenario.dart';
 
-/// Анимация рулетки «Сыклонить» (ТЗ, раздел 9).
+/// Анимация рулетки «Сыклонить» (основное ТЗ, раздел 9).
 ///
 /// Указатель сверху, 5 секторов; порядок секторов = порядок значений
-/// [SicnorpScenario.values]. Крутится один раз и возвращает сценарий.
+/// [SicnorpScenario.values]. Подписи секторов передаются снаружи —
+/// строго по глоссарию для текущего языка (SicnorpL10n
+/// .sicnorpScenarioName).
 class SicnorpWheel extends StatefulWidget {
-  const SicnorpWheel({super.key, required this.onResult, this.size = 300});
+  const SicnorpWheel({
+    super.key,
+    required this.labels,
+    required this.onResult,
+    this.size = 300,
+  });
 
   final ValueChanged<SicnorpScenario> onResult;
   final double size;
+
+  /// Подписи 5 секторов (порядок = порядок SicnorpScenario.values).
+  final List<String> labels;
 
   @override
   State<SicnorpWheel> createState() => _SicnorpWheelState();
@@ -69,7 +79,10 @@ class _SicnorpWheelState extends State<SicnorpWheel>
         builder: (context, _) {
           final angle = _curve.value * _finalRotation;
           return CustomPaint(
-            painter: _WheelPainter(rotation: angle),
+            painter: _WheelPainter(
+              rotation: angle,
+              labels: widget.labels,
+            ),
             size: Size(widget.size, widget.size),
           );
         },
@@ -79,9 +92,10 @@ class _SicnorpWheelState extends State<SicnorpWheel>
 }
 
 class _WheelPainter extends CustomPainter {
-  const _WheelPainter({required this.rotation});
+  const _WheelPainter({required this.rotation, required this.labels});
 
   final double rotation;
+  final List<String> labels;
 
   static const List<Color> colors = [
     AppTheme.accent,
@@ -89,14 +103,6 @@ class _WheelPainter extends CustomPainter {
     Color(0xFFFFB020),
     Color(0xFF2E9BFF),
     AppTheme.danger,
-  ];
-
-  static const List<String> labels = [
-    'Гудок',
-    'Шрёдингер',
-    'Секретарь',
-    'Алиби',
-    'Рулетка',
   ];
 
   @override
@@ -128,7 +134,7 @@ class _WheelPainter extends CustomPainter {
           ),
         ),
         textDirection: TextDirection.ltr,
-      )..layout();
+      )..layout(maxWidth: radius * 0.42);
       tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
       canvas.restore();
     }
@@ -154,104 +160,5 @@ class _WheelPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _WheelPainter oldDelegate) =>
-      oldDelegate.rotation != rotation;
-}
-
-/// Диалог рулетки на экране входящего звонка.
-Future<SicnorpScenario?> showSicnorpWheelDialog(BuildContext context) {
-  return showDialog<SicnorpScenario>(
-    context: context,
-    barrierDismissible: false,
-    builder: (dialogContext) => AlertDialog(
-      backgroundColor: AppTheme.surface,
-      title: const Text(
-        'Сыклонить?',
-        textAlign: TextAlign.center,
-        style: TextStyle(fontWeight: FontWeight.w700),
-      ),
-      content: SizedBox(
-        width: 320,
-        child: SicnorpWheel(
-          onResult: (scenario) => Navigator.of(dialogContext).pop(scenario),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(),
-          child: const Text('Отмена'),
-        ),
-      ],
-    ),
-  );
-}
-
-/// Отладочная кнопка «Тест рулетки» (ТЗ, раздел 9, шаг 3):
-/// сценарий крутится без реального звонка.
-class TestWheelScreen extends StatefulWidget {
-  const TestWheelScreen({super.key});
-
-  @override
-  State<TestWheelScreen> createState() => _TestWheelScreenState();
-}
-
-class _TestWheelScreenState extends State<TestWheelScreen> {
-  int _spin = 0;
-  SicnorpScenario? _result;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Тест рулетки')),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              SicnorpWheel(
-                key: ValueKey(_spin),
-                size: 300,
-                onResult: (scenario) => setState(() => _result = scenario),
-              ),
-              const SizedBox(height: 32),
-              if (_result != null) ...[
-                Card(
-                  margin: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      children: [
-                        Text(
-                          _result!.title,
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          _result!.description,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(color: Colors.white70),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-              ],
-              FilledButton.icon(
-                onPressed: () => setState(() {
-                  _spin++;
-                  _result = null;
-                }),
-                icon: const Icon(Icons.casino),
-                label: const Text('Крутить ещё'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+      oldDelegate.rotation != rotation || oldDelegate.labels != labels;
 }

@@ -1,26 +1,24 @@
 #!/usr/bin/env python3
 """Готовит android-скаффолд (сгенерированный `flutter create .`) к сборке Sicnorp.
 
-`flutter create` кладёт пустой манифест без сетевых и микрофонных прав,
-а WebRTC и Supabase без них в release-сборке не работают. Плюс шаблон
-Flutter несёт старые compileSdk/Kotlin, а плагины (flutter_tts) требуют
-новее. Скрипт:
+`flutter create` кладёт пустой манифест без микрофонных прав, а запись
+микрофона («Живой тест») и TTS («Сталиозить») в release-сборке без них
+не работают. Плюс шаблон Flutter несёт старые compileSdk/Kotlin, а
+плагины (flutter_tts) требуют новее. Скрипт:
 
 1. добавляет в android/app/src/main/AndroidManifest.xml права
    INTERNET / RECORD_AUDIO / MODIFY_AUDIO_SETTINGS (+ Bluetooth-гарнитуры);
-2. вешает на MainActivity intent-filter для deep link
-   `sicnorp://invite/<token>` (способ добавления друзей № 3);
-3. задаёт android:label="Sicnorp";
-4. поднимает compileSdk до 36 и Kotlin-плагин до 2.2.0 (требования
+2. задаёт android:label="Sicnorp";
+3. поднимает compileSdk до 36 и Kotlin-плагин до 2.2.0 (требования
    flutter_tts 4.2.x: kotlin-stdlib 2.2 и compileSdk 36);
-5. подключает release-подпись, если рядом появился android/key.properties
+4. подключает release-подпись, если рядом появился android/key.properties
    (в CI файл восстанавливается из секретов ANDROID_KEYSTORE_*):
    без него release-APK подписывается debug-ключом, как в шаблоне;
-6. ставит фирменную иконку приложения: готовые mipmap-наборы из
+5. ставит фирменную иконку приложения: готовые mipmap-наборы из
    tool/app_icon/res (legacy + adaptive для Android 8+) копируются
    поверх дефолтного флаттеровского лаунчера;
-7. если рядом есть ios/Runner/Info.plist (ios/ не коммитится и в CI не
-   генерируется) — добавляет NSMicrophoneUsageDescription и URL-схему.
+6. если рядом есть ios/Runner/Info.plist (ios/ не коммитится и в CI не
+   генерируется) — добавляет NSMicrophoneUsageDescription.
 
 Скрипт идемпотентен: повторный запуск ничего не ломает.
 """
@@ -37,38 +35,11 @@ ANDROID_PERMISSIONS = (
     "android.permission.RECORD_AUDIO",
     "android.permission.MODIFY_AUDIO_SETTINGS",
     "android.permission.BLUETOOTH_CONNECT",
-    # Автоподстановка номера телефона при регистрации (аккаунт создаётся
-    # по номеру). READ_PHONE_STATE опасное право — запрашивается в рантайме;
-    # если не дано/не читается — номер вводится вручную.
-    "android.permission.READ_PHONE_STATE",
-    "android.permission.READ_PHONE_NUMBERS",
 )
 
 COMPILE_SDK = 36
 MIN_SDK = 24
 KOTLIN_VERSION = "2.2.0"
-
-INTENT_FILTER = """\
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="sicnorp" android:host="invite" />
-            </intent-filter>""".rstrip("\n")
-
-IOS_URL_TYPES = """\
-\t<key>CFBundleURLTypes</key>
-\t<array>
-\t\t<dict>
-\t\t\t<key>CFBundleURLName</key>
-\t\t\t<string>app.rvmxl.sicnorp</string>
-\t\t\t<key>CFBundleURLSchemes</key>
-\t\t\t<array>
-\t\t\t\t<string>sicnorp</string>
-\t\t\t</array>
-\t\t</dict>
-\t</array>
-"""
 
 
 def patch_android_manifest(path: Path) -> None:
@@ -85,22 +56,7 @@ def patch_android_manifest(path: Path) -> None:
             )
             changed = True
 
-    # 2. Deep link: intent-filter внутрь единственного <activity>.
-    if 'android:scheme="sicnorp"' not in text:
-        if text.count("</activity>") != 1:
-            sys.exit(
-                f"Ожидался один </activity> в {path}, "
-                f"найдено {text.count('</activity>')}"
-            )
-        text = re.sub(
-            r"\n\s*</activity>",
-            "\n" + INTENT_FILTER + "\n        </activity>",
-            text,
-            count=1,
-        )
-        changed = True
-
-    # 3. Подпись приложения.
+    # 2. Подпись приложения.
     new_text, n = re.subn(r'android:label="[^"]*"', 'android:label="Sicnorp"', text, count=1)
     if n and new_text != text:
         text = new_text
@@ -120,13 +76,10 @@ def patch_ios_info_plist(path: Path) -> None:
     if "NSMicrophoneUsageDescription" not in text:
         usage = (
             "\t<key>NSMicrophoneUsageDescription</key>\n"
-            "\t<string>Sicnorp нужен микрофон для звонков и сценариев «Сыклонить».</string>\n"
+            "\t<string>Sicnorp needs the microphone for the live voice test "
+            "and call effects.</string>\n"
         )
         text = text.replace("<dict>\n", "<dict>\n" + usage, 1)
-        changed = True
-
-    if "CFBundleURLTypes" not in text:
-        text = text.replace("<dict>\n", "<dict>\n" + IOS_URL_TYPES + "\n", 1)
         changed = True
 
     if changed:

@@ -1,23 +1,14 @@
-import '../entities/friendship.dart';
-import '../entities/profile.dart';
+import '../entities/mock_friend.dart';
 
-/// Способы добавления друзей: @никнейм и ссылка-приглашение.
-/// (Номер телефона скрыт сервером и по нему друзей не ищем.)
+/// Репозиторий друзей.
+///
+/// В офлайн-демо его реализует [MockFriendsRepository] (список
+/// предустановленных мок-контактов). Форкнувшие подменяют его на свой
+/// бэкенд: тот же интерфейс + регистрация реализации в injection.dart.
 abstract interface class FriendsRepository {
-  Future<Profile> findProfileByNickname(String nickname);
+  /// Список друзей для главного экрана.
+  Future<List<MockFriend>> loadFriends();
 
-  Future<Profile> findProfileByInviteToken(String inviteToken);
-
-  Future<Profile?> profileById(String profileId);
-
-  Future<void> sendFriendRequest(String targetProfileId);
-
-  Future<void> acceptRequest(String friendshipId);
-
-  Future<void> declineRequest(String friendshipId);
-
-  /// Все связи пользователя (заявки + друзья) по Realtime.
-  Stream<List<Friendship>> watchFriendships(String myId);
-
-  Future<List<Profile>> friendsOf(String myId);
+  /// Найти друга по id (для карточки профиля).
+  Future<MockFriend?> friendById(String id);
 }

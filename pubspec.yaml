@@ -1,7 +1,7 @@
 name: sicnorp
-description: Sicnorp — concept humor VoIP app with the Syklonit button (Flutter + WebRTC + Supabase).
+description: Sicnorp — offline showcase of the concept humor VoIP app with the 17-button chaos console (Flutter, no backend required).
 publish_to: 'none'
-version: 0.3.1
+version: 0.4.0
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -10,28 +10,27 @@ dependencies:
   flutter:
     sdk: flutter
 
-  # VoIP
-  flutter_webrtc: ^0.12.4
-
-  # Backend & signaling
-  supabase_flutter: ^2.8.2
+  # Material/Cupertino локализации для виджетов Flutter (ru + en)
+  flutter_localizations:
+    sdk: flutter
 
   # State & architecture
   flutter_bloc: ^8.1.6
   equatable: ^2.0.5
   get_it: ^8.0.0
 
-  # Audio injection (Sicnorp scenarios 2 and 3)
+  # Audio: demo clips from assets (BytesSource), TTS for Stalioze
   audioplayers: ^6.1.0
   flutter_tts: ^4.0.3
 
-  # Microphone runtime permission before getUserMedia
+  # Mic Live Test: 3-second recording, DSP in pure Dart
+  record: ^5.1.2
+  path_provider: ^2.1.4
+
+  # Runtime microphone permission before recording
   permission_handler: ^11.3.1
 
-  # Deep links sicnorp://invite/<token> (friends system, way 3)
-  app_links: ^6.3.0
-
-  # Runtime Supabase config storage (in-app setup screen)
+  # Language preference storage (RU / EN / system)
   shared_preferences: ^2.3.2
 
 dev_dependencies:
@@ -41,3 +40,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  assets:
+    - assets/audio/ru/
+    - assets/audio/en/
+    - assets/audio/stems/

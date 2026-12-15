@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sicnorp/domain/entities/sicnorp_scenario.dart';
 
@@ -13,11 +15,11 @@ void main() {
       }
     });
 
-    test('у каждого сценария есть название и описание', () {
-      for (final scenario in SicnorpScenario.values) {
-        expect(scenario.title, isNotEmpty);
-        expect(scenario.description, isNotEmpty);
-      }
+    test('spin с фиксированным Random воспроизводим', () {
+      final rnd = math.Random(1);
+      final a = SicnorpScenario.spin(random: rnd);
+      final b = SicnorpScenario.spin(random: math.Random(1));
+      expect(a, b);
     });
 
     test('сценарии идут в порядке секторов рулетки', () {

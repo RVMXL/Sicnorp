@@ -5,6 +5,27 @@ English | [Русский](CHANGELOG.ru.md)
 All notable changes to the **Sicnorp** application are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows [SemVer](https://semver.org/).
 
+## [0.4.0] — 2026-12-15
+
+### Removed
+
+- **The backend is gone: the app is now a standalone offline showcase.** No Supabase, no accounts, no registration or login screens, no API keys — Sicnorp works out of the box, including with no internet connection. The mock friends repository and mock call service remain the single integration points for forkers (see the README "For developers" section).
+
+### Added
+
+- **The full chaos console on the incoming call screen.** All 17 meme buttons from the expansion spec, in a constellation of colored round buttons with the handset icon tilted at its own angle; a long press shows what each button does. Names follow the approved glossary (Sicnorp, Orote, Hah, Lazor, Zanter, Stob, Mandrech, Loglop, Nobuse, Daridel, Stalioze, Ragger, Shirito, Tomrin, Kalala, Borik, Pord).
+- **Effect simulator (Demo Mode) for every button.** A HUD panel "What the caller hears" with an animated waveform, a description of the outcome and step-by-step audio routing lines; a real audio demonstration of the effect over the virtual callee's voice; the Sicnorp button spins the 5-scenario wheel inside the simulator.
+- **Mic Live Test.** A 3-second recording of your own voice is processed by the selected button's effect in pure Dart DSP and played back — hear exactly how the button distorts speech. Stalioze keeps the mic off and instead reads typed text with an emotionless robot voice.
+- **Six colorful mock contacts** on the friends screen: Mom, Boss, Ex, Draft Office, Debtor Friend, Unknown Number — each opens a profile card with a "Call Me Now" button that triggers a simulated incoming call (ringtone, vibration).
+- **Interface localization RU / EN** with the strict two-column glossary (no transliteration between languages), switchable in the app bar and following the system locale by default.
+
+### Changed
+
+- Release APKs are several times smaller: the WebRTC and Supabase stacks are replaced by the local audio engine (`audioplayers` + on-device TTS + a tiny WAV recorder for the mic test). All demo audio (callee voice, effect lines, stems) is baked into `assets/audio/`.
+- The Sicnorp wheel, its scenario names and the outcome texts are localized in both interface languages.
+
+[0.4.0]: https://github.com/RVMXL/Sicnorp/releases/tag/v0.4.0
+
 ## [0.3.1] — 2026-12-11
 
 ### Fixed
@@ -83,7 +104,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Audio calls 1:1 between friends (WebRTC P2P, signaling via Supabase Realtime: SDP in the `calls` row, ICE candidates in the `ice_candidates` table).
 - Friends system with all three ways from the spec: by @username, by phone hash (`phone_hash`, the raw number is never stored), by invite token (`sicnorp://invite/<token>` link — opening it sends the friend request automatically).
-- Incoming call screen with Accept / Decline and the central **Syklonit** button.
+- Incoming call screen with Accept / Decline and the central **Sicnorp** button.
 - Sicnorp roulette — 5 absurd scenarios:
   - **Endless ringback (Ghost)** — the session stays `ringing`, the caller keeps hearing ringback;
   - **Schrodinger** — gurgles and noise, then a fake "connection error" after 3 seconds;

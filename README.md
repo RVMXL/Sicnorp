@@ -3,50 +3,85 @@
 [Русский](README.ru.md) | English
 
 <p align="center">
-  <img src="docs/preview.png" alt="Sicnorp — excuse calls &amp; the chicken-out wheel" width="720">
+  <img src="docs/preview.png" alt="Sicnorp — the absurd call simulator with the 17-button chaos console" width="720">
 </p>
 
-**Sicnorp** is a concept humorous VoIP calling app for iOS and Android, in the spirit of Telegram calls. On the incoming call screen, next to the usual Accept / Decline, there is a central **"Syklonit" (Sicnorp)** button: pressing it rolls a roulette of 5 absurd excuse scenarios — from the endless ringback tone to rerouting the caller to a random online stranger. Stack: Flutter (Dart) + flutter_webrtc (P2P audio) + Supabase (PostgreSQL, Auth, Realtime).
+**Sicnorp** is a concept humorous calling app in the spirit of Telegram calls. On the incoming call screen, next to the usual Accept / Decline, there is a constellation of **17 chaos buttons** (Sicnorp, Orote, Hah, Lazor, Zanter, Stob, Mandrech, Loglop, Nobuse, Daridel, Stalioze, Ragger, Shirito, Tomrin, Kalala, Borik, Pord) — each one turns the conversation into an absurd excuse scenario.
+
+The repository ships as an **offline showcase (sandbox)**: the app works out of the box, with no internet connection, no registration and no API keys. Every mock contact can "call" you, and an effect simulator shows and sounds what each button does to the line. Fork the repo and plug your own backend in where the mock layer lives (see [For developers](#for-developers)).
+
+## How the demo works
+
+1. **Friends screen** — six colorful mock contacts right after launch: Mom, Boss, Ex, Draft Office, Debtor Friend, Unknown Number (localized RU / EN).
+2. **Friend card** — tap a contact and press **"Call Me Now"**: the contact "calls" you back.
+3. **Incoming call simulator** — a realistic ringing screen with ringtone and vibration, Accept / Decline, and the 17-button constellation (long press a button for a hint on what it does).
+4. **Effect simulator (Demo Mode)** — tap any of the 17 buttons and see exactly what happens:
+   * a **HUD panel "What the caller hears"** with an animated waveform, a plain-language description and step-by-step audio routing lines ("Mic muted → 1.5 s echo loop enabled");
+   * a **real audio demo**: the virtual callee's voice (baked into `assets/`) with the actual effect layered on — gurgling static, canned laughter, a drill or screaming seagulls, elevator music, censor beeps, pitch shift, 1.5x speed-up, reversed speech, or the Sicnorp roulette spinning one of its 5 excuses;
+   * **Mic Live Test** — record 3 seconds of your own voice and hear it distorted by the selected button.
+5. Accept the call normally and the mock callee "talks" in the line every few seconds — a full UI/UX and audio prototype without a single server.
+
+## The chaos console (approved glossary)
+
+| # | Button | Effect |
+| --- | --- | --- |
+| 1 | **Sicnorp** | Roulette of 5 excuses: endless ringback, gurgling static, cringe voicemail, one-click alibi, reroute to random user #4812 |
+| 2 | **Orote** | 1.5 s echo loop — the caller hears themselves back |
+| 3 | **Hah** | Sitcom mode — canned laughter, applause and crickets |
+| 4 | **Lazor** | Fake location — drill, airport, siren or screaming seagulls over your voice |
+| 5 | **Zanter** | Prank bridge — two friends connected, you listen in silence |
+| 6 | **Stob** | Matrix lag — audio chopped into 0.3 s loops |
+| 7 | **Mandrech** | Pitch shifter — demon bass or chipmunk squeak |
+| 8 | **Loglop** | 1.5x speed-up — squirrel-mode conversation |
+| 9 | **Nobuse** | Underwater mode — hard low-pass on your mic |
+| 10 | **Daridel** | Censor beeper — TV beeps every 3–5 seconds |
+| 11 | **Stalioze** | Auto teleprompter (TTS) — a deadpan robot reads what you type |
+| 12 | **Ragger** | Walkie-talkie — half-duplex with "pshh… over" static |
+| 13 | **Shirito** | Whisper amplifier — breathing at max volume, voice as overloaded bass |
+| 14 | **Tomrin** | Music on hold — endless elevator music, "you are number 48 in line" |
+| 15 | **Kalala** | Reverse speech — phrases played backwards |
+| 16 | **Borik** | Random translator — emotional Simlish instead of your voice |
+| 17 | **Pord** | Speedrun call — exactly 5 seconds, spoken countdown, fanfare hang-up |
 
 ## Documentation
 
 | Document | Description |
 | --- | --- |
-| [Main specification](docs/SPECIFICATION.md) | Technical specification v1.0: concept, stack, friends system, the 5-scenario roulette, data model, sprint plan |
+| [Main specification](docs/SPECIFICATION.md) | Concept specification v1.0: idea, friends system, the 5-scenario roulette, data model |
+| [Release notes](docs/RELEASE-0.4.0.md) | What's in the current release |
 
-## Status
+Interface languages: **English and Russian** (strict glossary — no transliteration between the two), switchable in the app bar; the default follows the system locale.
 
-v0.3.0 reworks authorization the Telegram way. An account is created automatically from a phone number — no email, no password. The number is stored server-side only; your public identity is a unique **@nickname** friends use to find you. The device with the SIM stays signed in (the session persists), and a login from a new device by @nickname sends a confirmation code **into the app on the account's device** over Supabase Realtime — no SMS provider needed (works on the free plan). Email can be attached optionally, purely for account recovery via a one-time code.
+## For developers
 
-The Supabase schema ships as `supabase/migrations/` (profiles / friendships / calls / ice_candidates + the phone-auth RPCs), RLS is enabled everywhere, and the Security Advisor is clean. The launcher ships with the brand icon (legacy + adaptive), and the Supabase project config is baked into CI builds, so sign-up works out of the box; the in-app setup screen remains only as a fallback.
+The app is a UI/UX and audio prototype. All backend communication is isolated behind two interfaces, both currently served by mocks:
 
-GitHub Actions builds release APKs **split per ABI** (`arm64-v8a`, `armeabi-v7a`, `x86_64`) named `Sicnorp-<version>-<abi>.apk` with a `SHA256SUMS-android.txt`, and signs them with a stable release key stored in repository secrets, so updates install over previous versions.
+| Mock | File | Interface |
+| --- | --- | --- |
+| `MockFriendsRepository` | `lib/data/repositories/mock_friends_repository.dart` | `FriendsRepository` (`lib/domain/repositories/friends_repository.dart`) |
+| `MockCallService` | `lib/data/repositories/mock_calls_repository.dart` | `CallsRepository` (`lib/domain/repositories/calls_repository.dart`) |
 
-The "Full chaos console" expansion (all 17 meme buttons) is planned as separate steps — see the roadmap issue.
+To attach a real backend (Supabase, Firebase, your own WebRTC stack):
 
-## Getting started
+1. Implement `FriendsRepository` and `CallsRepository` with the same signatures;
+2. Register your implementations in `lib/injection.dart` (that's the only wiring point);
+3. The BLoC layer (`lib/features/call/bloc/call_bloc.dart`) and all screens keep working unchanged.
 
-1. Create a Supabase project and run the SQL from `supabase/migrations/` in order (SQL Editor or `supabase db push`).
-2. Generate the platform scaffolding and configure the manifest:
+Audio pipeline: all 17 effect clips are composed in pure Dart by `EffectComposer` (`lib/data/services/effect_composer.dart`) from WAV sources — the callee voice and spoken lines per language (`assets/audio/ru/`, `assets/audio/en/`) and effect stems (laugh, applause, drill, elevator music, …: `assets/audio/stems/`). The same composer distorts the live microphone recording for the Mic Live Test. Assets are generated by `tool/gen_demo_audio.py` (espeak-ng + numpy), and the ringtone / dial tones are synthesized on the fly by `ToneSynth`.
+
+## Building from source
+
+1. Generate the platform scaffolding and configure the manifest:
 
    ```bash
    flutter create . --platforms android --org dev.rvmxl
-   python3 tool/ci_prepare_android.py   # permissions, sicnorp:// deep link, release signing
+   python3 tool/ci_prepare_android.py   # mic permissions, label, release signing
    ```
 
-3. Give the app its Supabase config — either way works:
+2. Run the app: `flutter run`.
+3. Release build: `flutter build apk --release --split-per-abi`.
 
-   * **At build time** — run with defines or set the `SUPABASE_URL` / `SUPABASE_ANON_KEY` repository secrets (CI bakes them into the APK):
-
-     ```bash
-     flutter run \
-       --dart-define=SUPABASE_URL=https://YOUR-PROJECT.supabase.co \
-       --dart-define=SUPABASE_ANON_KEY=YOUR-ANON-KEY
-     ```
-
-   * **On the device** — install an APK without config: on first launch the app shows a setup screen, paste the Project URL and anon key there (values are stored locally and survive restarts).
-
-4. Release build: `flutter build apk --release --split-per-abi`.
+GitHub Actions builds release APKs **split per ABI** (`arm64-v8a`, `armeabi-v7a`, `x86_64`) named `Sicnorp-<version>-<abi>.apk` with a `SHA256SUMS-android.txt`, and signs them with a stable release key stored in repository secrets, so updates install over previous versions.
 
 ### Release signing
 
