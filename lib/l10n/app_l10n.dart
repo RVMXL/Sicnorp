@@ -95,7 +95,7 @@ class SicnorpL10n {
 
   String get incomingCallLabel => isRu ? 'Входящий вызов' : 'Incoming call';
 
-  String get accept => isRu ? 'Ответить' : 'Accept';
+  String get accept => isRu ? 'Принять' : 'Accept';
 
   String get decline => isRu ? 'Отклонить' : 'Decline';
 

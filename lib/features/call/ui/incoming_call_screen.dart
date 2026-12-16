@@ -67,18 +67,30 @@ class IncomingCallScreen extends StatelessWidget {
               ),
               // Вся пультовая — внизу, как на референсе: полотно
               // масштабируется под свободное место целиком, без скролла.
+              // Высоту полотна подбираем под экран (460–620), чтобы на
+              // высоких телефонах внизу не оставалось пустых полей.
               Expanded(
-                child: Center(
-                  child: FittedBox(
-                    fit: BoxFit.contain,
-                    child: CallConstellation(
-                      onButtonPressed: (action) => _openDemo(context, action),
-                      onAccept: () =>
-                          context.read<CallBloc>().add(const CallAccepted()),
-                      onDecline: () =>
-                          context.read<CallBloc>().add(const CallDeclined()),
-                    ),
-                  ),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final height =
+                        constraints.maxHeight.clamp(460.0, 620.0).toDouble();
+                    return Center(
+                      child: FittedBox(
+                        fit: BoxFit.contain,
+                        child: CallConstellation(
+                          height: height,
+                          onButtonPressed: (action) =>
+                              _openDemo(context, action),
+                          onAccept: () => context
+                              .read<CallBloc>()
+                              .add(const CallAccepted()),
+                          onDecline: () => context
+                              .read<CallBloc>()
+                              .add(const CallDeclined()),
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
             ],

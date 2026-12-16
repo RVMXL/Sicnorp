@@ -48,10 +48,10 @@ class ChaosButtonWidget extends StatelessWidget {
                         color: Colors.white,
                       ),
                     )
-                  // «Оротить» — серое кольцо: прозрачный круг с иконкой-кольцом.
-                  : Icon(
-                      Icons.radio_button_checked,
-                      size: button.radius * 1.15,
+                  // «Оротить» — серое кольцо: прозрачный круг с толстым
+                  // кольцом-иконкой почти во всю ширину кнопки.
+                  : _RingIcon(
+                      size: button.radius * 1.7,
                       color: button.color,
                     ),
             ),
@@ -62,24 +62,70 @@ class ChaosButtonWidget extends StatelessWidget {
   }
 }
 
+/// Толстое серое кольцо «Оротить» — как на референсе: почти во всю
+/// ширину кнопки, с полой серединой.
+class _RingIcon extends StatelessWidget {
+  const _RingIcon({required this.size, required this.color});
+
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size.square(size),
+      painter: _RingPainter(color: color),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = size.width * 0.3;
+    canvas.drawCircle(
+      size.center(Offset.zero),
+      (size.width - stroke) / 2,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _RingPainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
 /// Полотно «созвездия» пульта хаоса — по референсу «пример кнопок»:
 /// вся пультовая стоит внизу экрана входящего вызова одним кластером,
 /// «Отклонить» сверху, «Оротить» — серое кольцо в центре, «Принять»
 /// слева-снизу, остальные кнопки рассыпаны вокруг, подписи под каждой.
 ///
-/// Полотно имеет фиксированный дизайн-размер 400x460 и масштабируется
-/// FittedBox-ом под любой экран.
+/// Ширина полотна фиксированная (400), высота подбирается экраном под
+/// свободное место; результат масштабируется FittedBox-ом.
 class CallConstellation extends StatelessWidget {
   const CallConstellation({
     super.key,
     required this.onButtonPressed,
     required this.onAccept,
     required this.onDecline,
+    this.height = 460,
   });
 
   final ValueChanged<ChaosAction> onButtonPressed;
   final VoidCallback onAccept;
   final VoidCallback onDecline;
+
+  /// Высота полотна. Минимум 460 — ниже кнопки с подписями начинают
+  /// тесниться; на высоких экранах экран входящего вызова отдаёт полотну
+  /// больше места (до 620), чтобы внизу не оставалось пустых полей.
+  final double height;
 
   /// Позиции стандартных кнопок звонка в полотне (референс-скрин).
   static const Alignment _declinePos = Alignment(-0.02, -0.88);
@@ -91,7 +137,7 @@ class CallConstellation extends StatelessWidget {
     final l10n = SicnorpL10n.of(context);
     return SizedBox(
       width: 400,
-      height: 460,
+      height: height,
       child: Stack(
         clipBehavior: Clip.none,
         children: [

@@ -1,7 +1,7 @@
 name: sicnorp
 description: Sicnorp — offline showcase of the concept humor VoIP app with the 17-button chaos console (Flutter, no backend required).
 publish_to: 'none'
-version: 0.4.2
+version: 0.4.3
 
 environment:
   sdk: '>=3.4.0 <4.0.0'

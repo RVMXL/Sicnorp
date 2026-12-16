@@ -5,6 +5,16 @@ English | [Русский](CHANGELOG.ru.md)
 All notable changes to the **Sicnorp** application are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows [SemVer](https://semver.org/).
 
+## [0.4.3] — 2026-12-17
+
+### Changed
+
+- **Orote's ring is drawn at nearly the button's full width** (custom-painted thick ring with a hollow center), so in the constellation it reads the same size as the other buttons instead of a small radio icon.
+- **The green button is labeled "Принять" in Russian** (was "Ответить"), matching the reference poster; English stays "Accept".
+- **The console canvas adapts its height to the screen** (460–620 design units): on tall phones the cluster fills the bottom without large empty bands above and below it.
+
+[0.4.3]: https://github.com/RVMXL/Sicnorp/releases/tag/v0.4.3
+
 ## [0.4.2] — 2026-12-17
 
 ### Changed
