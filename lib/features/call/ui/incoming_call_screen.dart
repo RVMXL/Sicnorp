@@ -65,15 +65,15 @@ class IncomingCallScreen extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 11, color: Colors.white38),
               ),
-              // Вся пультовая — внизу, как на референсе: полотно
+              // Вся пультовая — внизу ровной сеткой рядов: полотно
               // масштабируется под свободное место целиком, без скролла.
-              // Высоту полотна подбираем под экран (460–620), чтобы на
-              // высоких телефонах внизу не оставалось пустых полей.
+              // Сетка рассчитана на высоту 620; на высоких телефонах
+              // полотну отдаётся больше места (до 700) без пустых полей.
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     final height =
-                        constraints.maxHeight.clamp(460.0, 620.0).toDouble();
+                        constraints.maxHeight.clamp(620.0, 700.0).toDouble();
                     return Center(
                       child: FittedBox(
                         fit: BoxFit.contain,

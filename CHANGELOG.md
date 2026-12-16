@@ -5,6 +5,15 @@ English | [Русский](CHANGELOG.ru.md)
 All notable changes to the **Sicnorp** application are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows [SemVer](https://semver.org/).
 
+## [0.4.5] — 2026-12-17
+
+### Changed
+
+- **The console is now a strict grid: 7 even rows, every button in a row at exactly the same height.** The deliberate stagger kept from the reference in 0.4.4 still read as "scattered" on a real device, so all vertical offsets are gone: Стоббить = Зантерить; Логлоп = Сталиозить = Хах = Мандречить; Новусить = Дариделить = Оротить = Борик = Порить (center row); Принять = Раггрить = Лазорить = Сыклонить; Ширито = Калала; Томrin stays alone at the bottom center, Отклонить alone at the top. Horizontal positions keep the reference x coordinates.
+- **The canvas is sized for the grid** (620–700 design units, was 460–620): seven rows with labels need the taller canvas; on shorter phones the whole grid scales down uniformly via FittedBox, rows stay even.
+
+[0.4.5]: https://github.com/RVMXL/Sicnorp/releases/tag/v0.4.5
+
 ## [0.4.4] — 2026-12-17
 
 ### Changed

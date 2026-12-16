@@ -56,12 +56,14 @@ class ChaosButton {
   /// Радиус кнопки в полотне созвездия (логические пиксели).
   final double radius;
 
-  /// Все 17 кнопок; позиции сняты с референс-скрина пульта попиксельно
-  /// (по цветам, scripts/extract_reference_layout.py) и выровнены в
-  /// ровные ряды: «Отклонить» сверху, «Оротить» — серое кольцо в центре
-  /// на одной высоте с «Новусить» и «Порить», подписи под кнопками.
+  /// Все 17 кнопок; x-координаты сняты с референс-скрина пульта
+  /// (по цветам, scripts/extract_reference_layout.py), y выровнены в
+  /// строгую сетку из 7 рядов с равным шагом: все кнопки ряда стоят
+  /// ровно на одной высоте, «Оротить» — серое кольцо в центральном
+  /// ряду, «Томрин» — в нижнем по центру. Подписи под кнопками.
   static const List<ChaosButton> constellation = [
-    // Центр — «Оротить», серое кольцо.
+    // Ряд 4 — центральный: «Новусить», «Дариделить», «Оротить»,
+    // «Борик», «Порить».
     ChaosButton(
       ChaosAction.orote,
       color: Color(0xFF9AA7B4),
@@ -70,58 +72,11 @@ class ChaosButton {
       filled: false,
       radius: 27,
     ),
-    // Верхний ряд: «Стоббить» и «Зантерить» на одной высоте.
-    ChaosButton(
-      ChaosAction.stob,
-      color: Color(0xFFD68B18),
-      iconRotation: 0.35,
-      position: Alignment(-0.37, -0.67),
-      radius: 24,
-    ),
-    ChaosButton(
-      ChaosAction.zanter,
-      color: Color(0xFF9B27C8),
-      iconRotation: -1.1,
-      position: Alignment(0.33, -0.67),
-      radius: 24,
-    ),
-    // Второй ряд: «Логлоп» + «Сталиозить» вровень, «Мандречить» и
-    // «Хах» чуть ниже — ступенькой, как на референсе.
-    ChaosButton(
-      ChaosAction.loglop,
-      color: Color(0xFFD2A818),
-      iconRotation: 1.2,
-      position: Alignment(-0.65, -0.41),
-      radius: 23,
-    ),
-    ChaosButton(
-      ChaosAction.stalioze,
-      color: Color(0xFFC723BE),
-      iconRotation: -1.3,
-      position: Alignment(-0.07, -0.41),
-      radius: 24,
-    ),
-    ChaosButton(
-      ChaosAction.hah,
-      color: Color(0xFF7E4A20),
-      iconRotation: -0.5,
-      position: Alignment(0.28, -0.28),
-      radius: 24,
-    ),
-    ChaosButton(
-      ChaosAction.mandrech,
-      color: Color(0xFF4B0FC8),
-      iconRotation: -0.75,
-      position: Alignment(0.60, -0.37),
-      radius: 24,
-    ),
-    // Центральная линия: «Новусить», «Оротить» и «Порить» ровно на
-    // высоте центра; «Дариделить» и «Борик» — ступенькой над/под ней.
     ChaosButton(
       ChaosAction.daridel,
       color: Color(0xFF2C5FCC),
       iconRotation: 0.55,
-      position: Alignment(-0.36, -0.14),
+      position: Alignment(-0.36, 0),
       radius: 24,
     ),
     ChaosButton(
@@ -135,7 +90,7 @@ class ChaosButton {
       ChaosAction.borik,
       color: Color(0xFF8B8B1F),
       iconRotation: 1.0,
-      position: Alignment(0.34, 0.08),
+      position: Alignment(0.34, 0),
       radius: 24,
     ),
     ChaosButton(
@@ -145,50 +100,93 @@ class ChaosButton {
       position: Alignment(0.78, 0),
       radius: 24,
     ),
-    // Четвёртый ряд: «Принять» и «Лазорить» вровень; «Раггрить» выше,
-    // «Сыклонить» ниже — ступенькой, как на референсе.
+    // Ряд 2: «Стоббить» и «Зантерить».
+    ChaosButton(
+      ChaosAction.stob,
+      color: Color(0xFFD68B18),
+      iconRotation: 0.35,
+      position: Alignment(-0.37, -0.533),
+      radius: 24,
+    ),
+    ChaosButton(
+      ChaosAction.zanter,
+      color: Color(0xFF9B27C8),
+      iconRotation: -1.1,
+      position: Alignment(0.33, -0.533),
+      radius: 24,
+    ),
+    // Ряд 3: «Логлоп», «Сталиозить», «Хах», «Мандречить».
+    ChaosButton(
+      ChaosAction.loglop,
+      color: Color(0xFFD2A818),
+      iconRotation: 1.2,
+      position: Alignment(-0.65, -0.267),
+      radius: 23,
+    ),
+    ChaosButton(
+      ChaosAction.stalioze,
+      color: Color(0xFFC723BE),
+      iconRotation: -1.3,
+      position: Alignment(-0.07, -0.267),
+      radius: 24,
+    ),
+    ChaosButton(
+      ChaosAction.hah,
+      color: Color(0xFF7E4A20),
+      iconRotation: -0.5,
+      position: Alignment(0.28, -0.267),
+      radius: 24,
+    ),
+    ChaosButton(
+      ChaosAction.mandrech,
+      color: Color(0xFF4B0FC8),
+      iconRotation: -0.75,
+      position: Alignment(0.60, -0.267),
+      radius: 24,
+    ),
+    // Ряд 5: «Принять», «Раггрить», «Лазорить», «Сыклонить».
     ChaosButton(
       ChaosAction.ragger,
       color: Color(0xFF3F8272),
       iconRotation: 1.45,
-      position: Alignment(-0.29, 0.25),
+      position: Alignment(-0.29, 0.267),
       radius: 23,
     ),
     ChaosButton(
       ChaosAction.lazor,
       color: Color(0xFF1D6B33),
       iconRotation: 0.9,
-      position: Alignment(0.07, 0.375),
+      position: Alignment(0.07, 0.267),
       radius: 24,
     ),
     ChaosButton(
       ChaosAction.sicnorp,
       color: Color(0xFF2416C8),
       iconRotation: 0,
-      position: Alignment(0.63, 0.39),
+      position: Alignment(0.63, 0.267),
       radius: 25,
     ),
-    // Нижний ряд: «Ширито» и «Калала» на одной высоте, «Томрин» ниже
-    // по центру.
+    // Ряд 6: «Ширито» и «Калала».
     ChaosButton(
       ChaosAction.shirito,
       color: Color(0xFF3ECB63),
       iconRotation: -0.85,
-      position: Alignment(-0.40, 0.645),
+      position: Alignment(-0.40, 0.533),
       radius: 23,
     ),
     ChaosButton(
       ChaosAction.kalala,
       color: Color(0xFF4A9BD5),
       iconRotation: -0.15,
-      position: Alignment(0.32, 0.645),
+      position: Alignment(0.32, 0.533),
       radius: 23,
     ),
+    // Ряд 7 — нижний: «Томрин» по центру.
     ChaosButton(
       ChaosAction.tomrin,
       color: Color(0xFF2FC7B5),
       iconRotation: 0.2,
-      position: Alignment(-0.02, 0.79),
+      position: Alignment(-0.02, 0.80),
       radius: 23,
     ),
   ];

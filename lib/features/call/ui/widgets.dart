@@ -115,22 +115,24 @@ class CallConstellation extends StatelessWidget {
     required this.onButtonPressed,
     required this.onAccept,
     required this.onDecline,
-    this.height = 460,
+    this.height = 620,
   });
 
   final ValueChanged<ChaosAction> onButtonPressed;
   final VoidCallback onAccept;
   final VoidCallback onDecline;
 
-  /// Высота полотна. Минимум 460 — ниже кнопки с подписями начинают
-  /// тесниться; на высоких экранах экран входящего вызова отдаёт полотну
-  /// больше места (до 620), чтобы внизу не оставалось пустых полей.
+  /// Высота полотна. Сетка рядов рассчитана на 620: при 7 рядах с шагом
+  /// 0.267 между подписью и кнопкой следующего ряда остаётся зазор.
+  /// Ниже 620 ряды начинают слипаться, поэтому экран не сжимает полотно;
+  /// на высоких экранах полотну отдаётся больше места (до 700), чтобы
+  /// внизу не оставалось пустых полей.
   final double height;
 
-  /// Позиции стандартных кнопок звонка в полотне (сняты с референса,
-  /// выровнены по рядам с кнопками пульта).
+  /// Позиции стандартных кнопок звонка в полотне: «Отклонить» — первый
+  /// ряд, «Принять» — вровень с «Раггрить»/«Лазорить»/«Сыклонить».
   static const Alignment _declinePos = Alignment(-0.02, -0.80);
-  static const Alignment _acceptPos = Alignment(-0.65, 0.375);
+  static const Alignment _acceptPos = Alignment(-0.65, 0.267);
   static const Color _acceptColor = Color(0xFF22B14C);
 
   @override
