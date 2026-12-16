@@ -5,6 +5,14 @@ English | [Русский](CHANGELOG.ru.md)
 All notable changes to the **Sicnorp** application are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows [SemVer](https://semver.org/).
 
+## [0.4.1] — 2026-12-17
+
+### Fixed
+
+- **"Call Me Now" works again.** The button on a contact profile card did nothing: the call bloc was provided inside the home route, while the card is a pushed screen and could not reach the provider (ProviderNotFoundException). The provider now sits above the app navigator and is reachable from every pushed screen (contact card, effect simulator). A CI regression test taps the button and expects the incoming call screen.
+
+[0.4.1]: https://github.com/RVMXL/Sicnorp/releases/tag/v0.4.1
+
 ## [0.4.0] — 2026-12-15
 
 ### Removed

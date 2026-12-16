@@ -24,8 +24,16 @@ class SicnorpApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider<LocaleCubit>(
-      create: (_) => getIt<LocaleCubit>(),
+    // Провайдеры стоят НАД MaterialApp, а не внутри home-маршрута:
+    // push-экраны (карточка контакта, симулятор эффекта) — сиблинги
+    // home-маршрута, и InheritedWidget изнутри home до них не доходит.
+    // Раньше BlocProvider<CallBloc> жил в HomeShell, из-за чего кнопка
+    // «Позвони мне» на карточке падала с ProviderNotFoundException.
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<CallBloc>(create: (_) => getIt<CallBloc>()),
+        BlocProvider<LocaleCubit>(create: (_) => getIt<LocaleCubit>()),
+      ],
       child: BlocBuilder<LocaleCubit, AppLocale?>(
         builder: (context, chosenLocale) {
           // null — следуем за системной локалью (ru* -> русский).
@@ -54,25 +62,23 @@ class SicnorpApp extends StatelessWidget {
 }
 
 /// Раковина приложения: экран друзей, который при звонке целиком
-/// подменяется экранами вызова по состоянию CallBloc.
+/// подменяется экранами вызова по состоянию CallBloc. CallBloc читается
+/// из провайдера над MaterialApp — он виден и на push-маршрутах.
 class HomeShell extends StatelessWidget {
   const HomeShell({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider<CallBloc>(
-      create: (_) => getIt<CallBloc>(),
-      child: BlocBuilder<CallBloc, CallState>(
-        builder: (context, state) {
-          return switch (state) {
-            CallDialing() => _DialingOverlay(flow: state.flow),
-            CallIncoming() => IncomingCallScreen(flow: state.flow),
-            CallActive() => ActiveCallScreen(flow: state.flow),
-            CallEnded() => CallEndedScreen(flow: state.flow),
-            _ => const FriendsScreen(),
-          };
-        },
-      ),
+    return BlocBuilder<CallBloc, CallState>(
+      builder: (context, state) {
+        return switch (state) {
+          CallDialing() => _DialingOverlay(flow: state.flow),
+          CallIncoming() => IncomingCallScreen(flow: state.flow),
+          CallActive() => ActiveCallScreen(flow: state.flow),
+          CallEnded() => CallEndedScreen(flow: state.flow),
+          _ => const FriendsScreen(),
+        };
+      },
     );
   }
 }
