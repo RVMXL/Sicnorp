@@ -13,9 +13,13 @@ import 'package:sicnorp/main.dart';
 /// Дымовой тест офлайн-демо: приложение сразу показывает список
 /// мок-контактов — без регистрации, входа и экрана настройки бэкенда.
 void main() {
-  setUp(() {
+  // get_it reset() асинхронный: очистка реестра происходит после
+  // dispose зарегистрированных объектов. Не-awaited reset гонится
+  // параллельно с configureDependencies и опустошает реестр ПОСЛЕ
+  // регистрации — поэтому обязательно await.
+  setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    getIt.reset();
+    await getIt.reset();
   });
 
   testWidgets('SicnorpApp стартует прямо со списком друзей',
@@ -78,7 +82,6 @@ void main() {
     }
 
     SharedPreferences.setMockInitialValues({});
-    getIt.reset();
     await configureDependencies();
     getIt<LocaleCubit>().restore();
 
