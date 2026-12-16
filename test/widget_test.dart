@@ -95,8 +95,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
 
-    // Жмём кнопку «Позвони мне».
-    await tester.tap(find.byType(ElevatedButton));
+    // Жмём кнопку «Позвони мне». Внимание: ElevatedButton.icon строит
+    // приватный подкласс _ElevatedButtonWithIcon, поэтому точный
+    // find.byType(ElevatedButton) его не находит — берём по подтипу.
+    await tester
+        .tap(find.byWidgetPredicate((widget) => widget is ElevatedButton));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
 
