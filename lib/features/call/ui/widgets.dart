@@ -127,9 +127,10 @@ class CallConstellation extends StatelessWidget {
   /// больше места (до 620), чтобы внизу не оставалось пустых полей.
   final double height;
 
-  /// Позиции стандартных кнопок звонка в полотне (референс-скрин).
-  static const Alignment _declinePos = Alignment(-0.02, -0.88);
-  static const Alignment _acceptPos = Alignment(-0.69, 0.38);
+  /// Позиции стандартных кнопок звонка в полотне (сняты с референса,
+  /// выровнены по рядам с кнопками пульта).
+  static const Alignment _declinePos = Alignment(-0.02, -0.80);
+  static const Alignment _acceptPos = Alignment(-0.65, 0.375);
   static const Color _acceptColor = Color(0xFF22B14C);
 
   @override

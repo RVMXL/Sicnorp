@@ -5,6 +5,14 @@ English | [Русский](CHANGELOG.ru.md)
 All notable changes to the **Sicnorp** application are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows [SemVer](https://semver.org/).
 
+## [0.4.4] — 2026-12-17
+
+### Changed
+
+- **The console constellation is aligned into even rows, exactly like the reference poster.** Button positions are now measured from the reference image pixel-by-pixel (by color): Стоббить = Зантерить, Логлоп = Сталиозить, Новусить = Оротить = Порить exactly on the canvas center line, Принять = Лазорить, Ширито = Калала; the deliberately staggered buttons (Мандречить, Хах, Дариделить, Борик, Раггрить, Сыклонить, Томрин) keep their reference heights. Extraction script kept in `scripts/extract_reference_layout.py`.
+
+[0.4.4]: https://github.com/RVMXL/Sicnorp/releases/tag/v0.4.4
+
 ## [0.4.3] — 2026-12-17
 
 ### Changed
