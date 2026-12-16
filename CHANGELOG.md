@@ -5,6 +5,18 @@ English | [Русский](CHANGELOG.ru.md)
 All notable changes to the **Sicnorp** application are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows [SemVer](https://semver.org/).
 
+## [0.4.2] — 2026-12-17
+
+### Changed
+
+- **The chaos console is laid out like the reference poster.** The whole console — Decline on top, Orote as the gray ring in the exact center, Accept at the left, and the other buttons scattered around — now sits at the bottom of the incoming call screen as one labeled cluster: every button carries its name underneath (previously only in long-press tooltips), colors follow the reference, and the 400x460 design canvas scales to any screen with no scrolling.
+
+### Fixed
+
+- README "Release notes" links pointed to the withdrawn 0.4.0 release notes; they now link to the current release notes document.
+
+[0.4.2]: https://github.com/RVMXL/Sicnorp/releases/tag/v0.4.2
+
 ## [0.4.1] — 2026-12-17
 
 ### Fixed

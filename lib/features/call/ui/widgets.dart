@@ -16,12 +16,10 @@ class ChaosButtonWidget extends StatelessWidget {
     super.key,
     required this.button,
     required this.onPressed,
-    this.radius = 27,
   });
 
   final ChaosButton button;
   final VoidCallback onPressed;
-  final double radius;
 
   @override
   Widget build(BuildContext context) {
@@ -32,27 +30,30 @@ class ChaosButtonWidget extends StatelessWidget {
       triggerMode: TooltipTriggerMode.longPress,
       preferBelow: false,
       child: SizedBox(
-        width: radius * 2,
-        height: radius * 2,
+        width: button.radius * 2,
+        height: button.radius * 2,
         child: Material(
           color: button.filled ? button.color : Colors.transparent,
-          shape: CircleBorder(
-            side: button.filled
-                ? BorderSide.none
-                : BorderSide(color: button.color, width: 3),
-          ),
+          shape: const CircleBorder(),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onPressed,
             child: Center(
-              child: Transform.rotate(
-                angle: button.iconRotation,
-                child: Icon(
-                  Icons.call,
-                  size: radius,
-                  color: button.filled ? Colors.white : button.color,
-                ),
-              ),
+              child: button.filled
+                  ? Transform.rotate(
+                      angle: button.iconRotation,
+                      child: Icon(
+                        Icons.call,
+                        size: button.radius,
+                        color: Colors.white,
+                      ),
+                    )
+                  // «Оротить» — серое кольцо: прозрачный круг с иконкой-кольцом.
+                  : Icon(
+                      Icons.radio_button_checked,
+                      size: button.radius * 1.15,
+                      color: button.color,
+                    ),
             ),
           ),
         ),
@@ -61,33 +62,144 @@ class ChaosButtonWidget extends StatelessWidget {
   }
 }
 
-/// Плашка-«созвездие» из 17 кнопок.
-class ChaosConstellation extends StatelessWidget {
-  const ChaosConstellation({
+/// Полотно «созвездия» пульта хаоса — по референсу «пример кнопок»:
+/// вся пультовая стоит внизу экрана входящего вызова одним кластером,
+/// «Отклонить» сверху, «Оротить» — серое кольцо в центре, «Принять»
+/// слева-снизу, остальные кнопки рассыпаны вокруг, подписи под каждой.
+///
+/// Полотно имеет фиксированный дизайн-размер 400x460 и масштабируется
+/// FittedBox-ом под любой экран.
+class CallConstellation extends StatelessWidget {
+  const CallConstellation({
     super.key,
     required this.onButtonPressed,
-    this.compact = false,
+    required this.onAccept,
+    required this.onDecline,
   });
 
   final ValueChanged<ChaosAction> onButtonPressed;
-  final bool compact;
+  final VoidCallback onAccept;
+  final VoidCallback onDecline;
+
+  /// Позиции стандартных кнопок звонка в полотне (референс-скрин).
+  static const Alignment _declinePos = Alignment(-0.02, -0.88);
+  static const Alignment _acceptPos = Alignment(-0.69, 0.38);
+  static const Color _acceptColor = Color(0xFF22B14C);
 
   @override
   Widget build(BuildContext context) {
-    final buttons = ChaosButton.constellation;
-    final radius = compact ? 21.0 : 27.0;
-    return Wrap(
-      spacing: compact ? 8 : 12,
-      runSpacing: compact ? 8 : 10,
-      alignment: WrapAlignment.center,
-      children: [
-        for (final button in buttons)
-          ChaosButtonWidget(
-            button: button,
-            radius: radius,
-            onPressed: () => onButtonPressed(button.action),
+    final l10n = SicnorpL10n.of(context);
+    return SizedBox(
+      width: 400,
+      height: 460,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          for (final button in ChaosButton.constellation)
+            _ConstellationItem(
+              position: button.position,
+              label: l10n.chaosName(button.action),
+              child: ChaosButtonWidget(
+                button: button,
+                onPressed: () => onButtonPressed(button.action),
+              ),
+            ),
+          _ConstellationItem(
+            position: _declinePos,
+            label: l10n.decline,
+            child: _PlainCallButton(
+              color: AppTheme.danger,
+              icon: Icons.call_end,
+              radius: 26,
+              onPressed: onDecline,
+            ),
           ),
-      ],
+          _ConstellationItem(
+            position: _acceptPos,
+            label: l10n.accept,
+            child: _PlainCallButton(
+              color: _acceptColor,
+              icon: Icons.call,
+              radius: 26,
+              onPressed: onAccept,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Кнопка пульта с подписью под ней; в полотне стоит по дробной позиции
+/// (Positioned.fill + Align — центр колонки в заданной точке).
+class _ConstellationItem extends StatelessWidget {
+  const _ConstellationItem({
+    required this.position,
+    required this.label,
+    required this.child,
+  });
+
+  final Alignment position;
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned.fill(
+      child: Align(
+        alignment: position,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            child,
+            const SizedBox(height: 4),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 12,
+                height: 1.05,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Стандартная круглая кнопка звонка (Принять/Отклонить) в созвездии —
+/// та же геометрия, что у ChaosButtonWidget, но с произвольными цветом
+/// и иконкой.
+class _PlainCallButton extends StatelessWidget {
+  const _PlainCallButton({
+    required this.color,
+    required this.icon,
+    required this.radius,
+    required this.onPressed,
+  });
+
+  final Color color;
+  final IconData icon;
+  final double radius;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: radius * 2,
+      height: radius * 2,
+      child: Material(
+        color: color,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: Center(child: Icon(icon, size: radius, color: Colors.white)),
+        ),
+      ),
     );
   }
 }

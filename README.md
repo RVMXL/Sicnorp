@@ -48,7 +48,7 @@ The repository ships as an **offline showcase (sandbox)**: the app works out of 
 | Document | Description |
 | --- | --- |
 | [Main specification](docs/SPECIFICATION.md) | Concept specification v1.0: idea, friends system, the 5-scenario roulette, data model |
-| [Release notes](docs/RELEASE-0.4.0.md) | What's in the current release |
+| [Release notes](docs/RELEASE-0.4.2.md) | What's in the current release |
 
 Interface languages: **English and Russian** (strict glossary — no transliteration between the two), switchable in the app bar; the default follows the system locale.
 

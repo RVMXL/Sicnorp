@@ -11,10 +11,11 @@ import 'widgets.dart';
 
 /// Экран входящего вызова офлайн-демо.
 ///
-/// Стандартные «Отклонить» / «Ответить» и «созвездие» из 17 кнопок мема
-/// (доп. ТЗ, «Полный пульт хаоса»). Нажатие любой кнопки открывает
-/// Симулятор эффекта (Demo Mode) — наглядно показывает, что услышит
-/// собеседник.
+/// Верх — аватар и имя звонящего. Вся нижняя часть — «созвездие» пульта
+/// хаоса по референсу «пример кнопок»: стандартные «Отклонить» (сверху)
+/// и «Принять» стоят в одном кластере с 17 кнопками мема, «Оротить» —
+/// серое кольцо в центре, у каждой кнопки подпись. Нажатие любой кнопки
+/// мема открывает Симулятор эффекта (Demo Mode).
 class IncomingCallScreen extends StatelessWidget {
   const IncomingCallScreen({super.key, required this.flow});
 
@@ -28,69 +29,57 @@ class IncomingCallScreen extends StatelessWidget {
       backgroundColor: AppTheme.background,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
           child: Column(
             children: [
-              const SizedBox(height: 16),
               FriendAvatar(
                 color: friend.color,
                 emoji: friend.emoji,
-                radius: 56,
+                radius: 46,
                 pulsing: true,
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 12),
               Text(
                 l10n.friendName(friend.id),
                 style: const TextStyle(
-                  fontSize: 26,
+                  fontSize: 24,
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   const Icon(Icons.phone_in_talk,
-                      size: 16, color: AppTheme.accent),
+                      size: 15, color: AppTheme.accent),
                   const SizedBox(width: 6),
                   Text(
                     l10n.incomingCallLabel,
-                    style: const TextStyle(fontSize: 15, color: Colors.white70),
+                    style: const TextStyle(fontSize: 14, color: Colors.white70),
                   ),
                 ],
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 6),
               Text(
                 l10n.chaosHint,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12, color: Colors.white38),
+                style: const TextStyle(fontSize: 11, color: Colors.white38),
               ),
-              const SizedBox(height: 10),
+              // Вся пультовая — внизу, как на референсе: полотно
+              // масштабируется под свободное место целиком, без скролла.
               Expanded(
-                child: SingleChildScrollView(
-                  child: ChaosConstellation(
-                    onButtonPressed: (action) => _openDemo(context, action),
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.contain,
+                    child: CallConstellation(
+                      onButtonPressed: (action) => _openDemo(context, action),
+                      onAccept: () =>
+                          context.read<CallBloc>().add(const CallAccepted()),
+                      onDecline: () =>
+                          context.read<CallBloc>().add(const CallDeclined()),
+                    ),
                   ),
                 ),
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  _CallAction(
-                    label: l10n.decline,
-                    color: AppTheme.danger,
-                    icon: Icons.call_end,
-                    onTap: () =>
-                        context.read<CallBloc>().add(const CallDeclined()),
-                  ),
-                  _CallAction(
-                    label: l10n.accept,
-                    color: AppTheme.accent,
-                    icon: Icons.call,
-                    onTap: () =>
-                        context.read<CallBloc>().add(const CallAccepted()),
-                  ),
-                ],
               ),
             ],
           ),
@@ -112,41 +101,5 @@ class IncomingCallScreen extends StatelessWidget {
           ),
         )
         .whenComplete(() => bloc.resumeRingtone());
-  }
-}
-
-class _CallAction extends StatelessWidget {
-  const _CallAction({
-    required this.label,
-    required this.color,
-    required this.icon,
-    required this.onTap,
-  });
-
-  final String label;
-  final Color color;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(
-          width: 74,
-          height: 74,
-          child: FloatingActionButton(
-            heroTag: 'call-action-$label',
-            backgroundColor: color,
-            shape: const CircleBorder(),
-            onPressed: onTap,
-            child: Icon(icon, size: 34),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(label, style: const TextStyle(fontSize: 13, color: Colors.white70)),
-      ],
-    );
   }
 }
